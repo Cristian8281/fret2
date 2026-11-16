@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 1453,
+      "bodyTextHash": "b6e6b4c116de05efd970b87444f67d6be50a0fac4dafe57bf5f0004824dda823",
+      "bodyTextPrefix": "FretForge Home Workshop Tuner Chords My Tabs Stage Dark Vintage ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 1369,
+      "bodyTextHash": "65a9e535f403710144b2f6ff7d504ca9ecfe906d560be28ac3bed6f6660fc977",
+      "bodyTextPrefix": "FretForge Guitar tabs Search a song, open a catalog chart, or wr",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

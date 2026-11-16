@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 1527,
+      "bodyTextHash": "2c1f6b89d04f5cbd4abfe960dd3daf8a1e431e03e5487b3da47f3f718f018f2d",
+      "bodyTextPrefix": "FRETFORGE Rack Workshop Tuner Chords My Tabs Stage Dark Vintage ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 1443,
+      "bodyTextHash": "0cf30185a8ae928e8d24a771defa15340ff63dbb8b27b0fe5112d19932911ea1",
+      "bodyTextPrefix": "FRETFORGE THE RACK Tabs that feel like a backline, not a spreads",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

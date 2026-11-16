@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/workshop",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 354,
+      "bodyTextHash": "042a5340fa6aa4958e5d6b8c0634935071563e79cfb18198aafd22737c1d9f33",
+      "bodyTextPrefix": "FRETFORGE Rack Workshop Tuner Chords My Tabs Stage Dark Vintage ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/workshop.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 270,
+      "bodyTextHash": "3a92b1d5b31b273ef154581d2b7eab8bd9bf4207015c6cd3e9a8a1d24a492906",
+      "bodyTextPrefix": "FRETFORGE WORKSHOP Build the chart Title Artist Tuning Standard ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/workshop-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/workshop.json"
+}

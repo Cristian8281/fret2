@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/tuner",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 347,
+      "bodyTextHash": "fed2507aecddde9b6e883958e384e91108c69ad0eb3b2834bc01f33ecaea403d",
+      "bodyTextPrefix": "FRETFORGE Rack Workshop Tuner Chords My Tabs Stage Dark Vintage ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/tuner.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 263,
+      "bodyTextHash": "cd70d7aa43e5450dbfa75e5ae8d04f9ac6712848603bbed1818bfb81c67dc814",
+      "bodyTextPrefix": "FRETFORGE TUNE Headstock Mic-based pitch. No cable. Matches the ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/tuner-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/tuner.json"
+}

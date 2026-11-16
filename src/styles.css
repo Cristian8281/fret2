@@ -1,0 +1,204 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Oswald", "Arial Narrow", "Franklin Gothic Medium", sans-serif;
+  --font-sans: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
+
+  --color-bg: var(--ff-bg);
+  --color-bg-elevated: var(--ff-bg-elevated);
+  --color-surface: var(--ff-surface);
+  --color-panel: var(--ff-panel);
+  --color-fg: var(--ff-fg);
+  --color-muted: var(--ff-muted);
+  --color-subtle: var(--ff-subtle);
+  --color-amber: var(--ff-amber);
+  --color-gold: var(--ff-gold);
+  --color-ember: var(--ff-ember);
+  --color-crimson: var(--ff-crimson);
+  --color-silver: var(--ff-silver);
+  --color-wood: var(--ff-wood);
+  --color-fret: var(--ff-fret);
+  --color-border: var(--ff-border);
+  --color-in-tune: var(--ff-in-tune);
+  --color-flat: var(--ff-flat);
+  --color-sharp: var(--ff-sharp);
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
+
+  --shadow-glow: 0 0 24px color-mix(in oklab, var(--ff-amber) 28%, transparent);
+  --shadow-panel: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  :root,
+  html[data-theme="stage"] {
+    --ff-bg: #0a0a0a;
+    --ff-bg-elevated: #12110f;
+    --ff-surface: #181614;
+    --ff-panel: #1e1b17;
+    --ff-fg: #efe6d6;
+    --ff-muted: #9a8f7d;
+    --ff-subtle: #6d6456;
+    --ff-amber: #ffb347;
+    --ff-gold: #d4af37;
+    --ff-ember: #ff8c00;
+    --ff-crimson: #9b2c2c;
+    --ff-silver: #b8b0a4;
+    --ff-wood: #4a3224;
+    --ff-fret: #2a241c;
+    --ff-border: color-mix(in oklab, #efe6d6 12%, transparent);
+    --ff-in-tune: #7dba6a;
+    --ff-flat: #6ea8d8;
+    --ff-sharp: #e07050;
+  }
+
+  html[data-theme="vintage"] {
+    --ff-bg: #140e0a;
+    --ff-bg-elevated: #1c1410;
+    --ff-surface: #241a14;
+    --ff-panel: #2c2018;
+    --ff-fg: #f3e4c8;
+    --ff-muted: #b39472;
+    --ff-subtle: #7a624c;
+    --ff-amber: #e8a54b;
+    --ff-gold: #c9962a;
+    --ff-ember: #d97706;
+    --ff-crimson: #8a2a1f;
+    --ff-silver: #c4b49a;
+    --ff-wood: #5c3a24;
+    --ff-fret: #3a281c;
+    --ff-border: color-mix(in oklab, #f3e4c8 14%, transparent);
+    --ff-in-tune: #86b56a;
+    --ff-flat: #7aa4c4;
+    --ff-sharp: #d47848;
+  }
+
+  html[data-theme="metal"] {
+    --ff-bg: #050505;
+    --ff-bg-elevated: #0c0c0c;
+    --ff-surface: #141414;
+    --ff-panel: #1a1a1a;
+    --ff-fg: #f2f0ea;
+    --ff-muted: #8d8a82;
+    --ff-subtle: #5c5a54;
+    --ff-amber: #ff7a18;
+    --ff-gold: #ff9f1c;
+    --ff-ember: #ff4d00;
+    --ff-crimson: #c81e1e;
+    --ff-silver: #c9c6bf;
+    --ff-wood: #2a2a2a;
+    --ff-fret: #222;
+    --ff-border: color-mix(in oklab, #f2f0ea 14%, transparent);
+    --ff-in-tune: #6fd08a;
+    --ff-flat: #6aa7e8;
+    --ff-sharp: #ff6a3d;
+  }
+
+  html[data-theme="acoustic"] {
+    --ff-bg: #16110c;
+    --ff-bg-elevated: #1e1711;
+    --ff-surface: #261d16;
+    --ff-panel: #2e241b;
+    --ff-fg: #f6ecd8;
+    --ff-muted: #b7a48a;
+    --ff-subtle: #87745d;
+    --ff-amber: #e0b56a;
+    --ff-gold: #c9a227;
+    --ff-ember: #c9843a;
+    --ff-crimson: #8f3b2c;
+    --ff-silver: #cfc3b0;
+    --ff-wood: #6a4630;
+    --ff-fret: #3d2c20;
+    --ff-border: color-mix(in oklab, #f6ecd8 14%, transparent);
+    --ff-in-tune: #8cbc72;
+    --ff-flat: #7eaccc;
+    --ff-sharp: #d98a55;
+  }
+
+  html {
+    background: var(--ff-bg);
+    color: var(--ff-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--ff-bg);
+    color: var(--ff-fg);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: 0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--ff-amber) 40%, transparent);
+    color: var(--ff-fg);
+  }
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .wood-panel {
+    background: color-mix(in oklab, var(--ff-surface) 88%, black);
+    border: 1px solid var(--ff-border);
+  }
+  .amp-glow {
+    box-shadow: var(--shadow-glow);
+  }
+  .site-photo {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgb(10 10 10 / 0.28) 0%, rgb(10 10 10 / 0.62) 42%, var(--ff-bg) 82%),
+      url("/stage/guitarist.jpg") center 18% / cover no-repeat;
+  }
+  .hero-photo {
+    background:
+      linear-gradient(90deg, rgb(8 6 5 / 0.58) 0%, rgb(8 6 5 / 0.22) 48%, rgb(8 6 5 / 0.08) 100%),
+      linear-gradient(180deg, rgb(8 6 5 / 0.08) 0%, rgb(8 6 5 / 0.38) 100%),
+      url("/stage/unsplash-pit.jpg") center 32% / cover no-repeat;
+  }
+  .strip-photo {
+    background:
+      linear-gradient(180deg, rgb(8 6 5 / 0.08), rgb(8 6 5 / 0.55)),
+      url("/stage/unsplash-crowd.jpg") center 55% / cover no-repeat;
+  }
+  .shot-arena { background-image: url("/stage/arena.jpg"); }
+  .shot-crowd { background-image: url("/stage/crowd.jpg"); }
+  .shot-guitar { background-image: url("/stage/guitar.jpg"); }
+  .shot-guitarist { background-image: url("/stage/guitarist.jpg"); }
+  .shot-pit { background-image: url("/stage/unsplash-pit.jpg"); }
+  .shot-stage { background-image: url("/stage/unsplash-stage.jpg"); }
+  .shot-floor { background-image: url("/stage/unsplash-crowd.jpg"); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

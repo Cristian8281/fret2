@@ -1,0 +1,93 @@
+export const THEMES = ["stage", "vintage", "metal", "acoustic"] as const;
+export type ThemeId = (typeof THEMES)[number];
+
+export type Instrument = "guitar6" | "guitar7" | "bass";
+
+export type NoteTech =
+  | "h"
+  | "p"
+  | "b"
+  | "r"
+  | "su"
+  | "sd"
+  | "vib"
+  | "pm"
+  | "nh"
+  | "ah"
+  | "t"
+  | "x"
+  | "ghost"
+  | "trill"
+  | "down"
+  | "up";
+
+export type TabNote = {
+  s: number;
+  f: number;
+  t?: NoteTech[];
+  bTo?: number;
+};
+
+export type TabCol = {
+  d: number;
+  n: TabNote[];
+};
+
+export type TabSection = {
+  name: string;
+  cols: TabCol[];
+};
+
+export type TabTrack = {
+  id: string;
+  name: string;
+  instrument: Instrument;
+  muted?: boolean;
+  sections: TabSection[];
+};
+
+export type TabComment = {
+  author: string;
+  text: string;
+  at: string;
+};
+
+export type SongTab = {
+  id: string;
+  slug: string;
+  title: string;
+  artist: string;
+  genre: string;
+  difficulty: 1 | 2 | 3 | 4 | 5;
+  tuning: string[];
+  capo: number;
+  key: string;
+  bpm: number;
+  timeSig: [number, number];
+  techniques: string[];
+  rating: number;
+  votes: number;
+  featured?: boolean;
+  source: "catalog" | "generated" | "user";
+  excerpt?: boolean;
+  tracks: TabTrack[];
+  comments: TabComment[];
+};
+
+export type ChordShape = {
+  id: string;
+  name: string;
+  variant: string;
+  frets: Array<number | "x" | 0>;
+  fingers?: Array<number | null>;
+  baseFret?: number;
+};
+
+export const THEME_LABEL: Record<ThemeId, string> = {
+  stage: "Stage Dark",
+  vintage: "Vintage Amp",
+  metal: "Metal Stage",
+  acoustic: "Acoustic Warm",
+};
+
+export const STRING_NAMES_STD = ["E", "A", "D", "G", "B", "E"];

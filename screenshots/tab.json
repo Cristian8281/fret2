@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/tab/smoke-on-the-water",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 556,
+      "bodyTextHash": "215b10fba69569125809874e090b51ef636dc6a5d4007e2d83bad949ea3a8ea4",
+      "bodyTextPrefix": "FRETFORGE Rack Workshop Tuner Chords My Tabs Stage Dark Vintage ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/tab.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "FretForge",
+      "hasCanvas": false,
+      "bodyTextLen": 472,
+      "bodyTextHash": "bf748b38e35ee3401f1cb435586494d0e318832491f07467da2d36b4c82c77c6",
+      "bodyTextPrefix": "FRETFORGE CLASSIC ROCK Smoke on the Water Deep Purple LISTEN Edi",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/tab-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/tab.json"
+}
