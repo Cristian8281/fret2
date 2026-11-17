@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Oswald", "Arial Narrow", "Franklin Gothic Medium", sans-serif;
-  --font-sans: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Big Shoulders Display", "Impact", "Arial Narrow", sans-serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
 
   --color-bg: var(--ff-bg);
@@ -37,21 +37,21 @@
 @layer base {
   :root,
   html[data-theme="stage"] {
-    --ff-bg: #0a0a0a;
-    --ff-bg-elevated: #12110f;
-    --ff-surface: #181614;
-    --ff-panel: #1e1b17;
-    --ff-fg: #efe6d6;
-    --ff-muted: #9a8f7d;
-    --ff-subtle: #6d6456;
-    --ff-amber: #ffb347;
-    --ff-gold: #d4af37;
-    --ff-ember: #ff8c00;
+    --ff-bg: #000000;
+    --ff-bg-elevated: #0a0a0a;
+    --ff-surface: #111111;
+    --ff-panel: #161616;
+    --ff-fg: #ffffff;
+    --ff-muted: #b3b3b3;
+    --ff-subtle: #7a7a7a;
+    --ff-amber: #ffffff;
+    --ff-gold: #e8e8e8;
+    --ff-ember: #c8c8c8;
     --ff-crimson: #9b2c2c;
-    --ff-silver: #b8b0a4;
-    --ff-wood: #4a3224;
-    --ff-fret: #2a241c;
-    --ff-border: color-mix(in oklab, #efe6d6 12%, transparent);
+    --ff-silver: #c8c8c8;
+    --ff-wood: #2a2a2a;
+    --ff-fret: #1a1a1a;
+    --ff-border: color-mix(in oklab, #ffffff 16%, transparent);
     --ff-in-tune: #7dba6a;
     --ff-flat: #6ea8d8;
     --ff-sharp: #e07050;
@@ -193,6 +193,53 @@
   .shot-pit { background-image: url("/stage/unsplash-pit.jpg"); }
   .shot-stage { background-image: url("/stage/unsplash-stage.jpg"); }
   .shot-floor { background-image: url("/stage/unsplash-crowd.jpg"); }
+  .ff-enter {
+    animation: ff-enter 0.7s ease both;
+  }
+  .ff-card {
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .ff-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--ff-fg) 35%, transparent);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+  }
+  .ff-card img {
+    transition: transform 400ms ease;
+  }
+  .ff-card:hover img {
+    transform: scale(1.03);
+  }
+  .ff-btn {
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .ff-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1px var(--ff-fg);
+  }
+  .ff-btn:active {
+    transform: translateY(1px);
+  }
+  button:not(:disabled),
+  a {
+    transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  }
+  header a:hover,
+  header button:hover {
+    color: var(--ff-fg);
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes ff-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

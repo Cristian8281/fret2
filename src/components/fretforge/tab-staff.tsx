@@ -32,95 +32,118 @@ export function TabStaff({
 }) {
   const track = tab.tracks[trackIndex];
   const strings = tab.tuning.length;
-  const colW = compact ? 22 : 28;
+  const colW = compact ? 22 : 26;
   const rowH = compact ? 18 : 22;
   const left = 36;
-  const top = 28;
+  const top = 22;
+  const perLine = compact ? 16 : 20;
 
   const cols = useMemo(() => track?.sections.flatMap((s) => s.cols) ?? [], [track]);
-
-  const width = left + cols.length * colW + 24;
-  const height = top + strings * rowH + 20;
+  const lines = useMemo(() => {
+    const out: typeof cols[] = [];
+    for (let i = 0; i < cols.length; i += perLine) out.push(cols.slice(i, i + perLine));
+    return out.length ? out : [[]];
+  }, [cols, perLine]);
 
   if (!track) return null;
 
+  const lineH = top + strings * rowH + 26;
+  const width = left + perLine * colW + 24;
+  const height = lines.length * lineH;
+
   let cursor = 0;
-  const sectionMarks: Array<{ name: string; x: number }> = [];
+  const sectionAt = new Map<number, string>();
   for (const section of track.sections) {
-    sectionMarks.push({ name: section.name, x: left + cursor * colW });
+    sectionAt.set(cursor, section.name);
     cursor += section.cols.length;
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-bg-elevated fret-grid">
+    <div className="overflow-x-auto rounded-lg border border-border bg-bg-elevated">
       <svg
         width={width}
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={`${tab.title} tablature`}
-        className="block min-w-full"
+        className="block max-w-full"
       >
-        {Array.from({ length: strings }, (_, i) => {
-          const y = top + i * rowH;
-          const label = tab.tuning[strings - 1 - i]!.replace(/\d+$/, "");
+        {lines.map((lineCols, li) => {
+          const yOff = li * lineH;
+          const base = li * perLine;
           return (
-            <g key={i}>
-              <text x={8} y={y + 4} fill="currentColor" className="fill-muted" fontSize="11" fontFamily="IBM Plex Mono, monospace">
-                {label}
-              </text>
-              <line x1={left} y1={y} x2={width - 12} y2={y} stroke="currentColor" strokeOpacity="0.22" />
-            </g>
-          );
-        })}
-        {sectionMarks.map((m) => (
-          <text key={m.name + m.x} x={m.x} y={14} fill="currentColor" className="fill-amber" fontSize="10" fontFamily="Oswald, sans-serif" letterSpacing="1.4">
-            {m.name.toUpperCase()}
-          </text>
-        ))}
-        {cols.map((col, ci) => {
-          const x = left + ci * colW;
-          const active = ci === activeCol;
-          return (
-            <g
-              key={ci}
-              onClick={() => onColClick?.(ci)}
-              className={onColClick ? "cursor-pointer" : undefined}
-            >
-              {active ? (
-                <rect
-                  x={x - 4}
-                  y={top - 10}
-                  width={colW}
-                  height={strings * rowH + 16}
-                  fill="var(--ff-amber)"
-                  opacity="0.12"
-                  rx="4"
-                />
+            <g key={li}>
+              {sectionAt.get(base) ? (
+                <text
+                  x={left}
+                  y={yOff + 12}
+                  fill="currentColor"
+                  className="fill-amber"
+                  fontSize="10"
+                  fontFamily="IBM Plex Sans, sans-serif"
+                >
+                  {sectionAt.get(base)}
+                </text>
               ) : null}
-              {col.n.map((n) => {
-                const row = strings - 1 - n.s;
-                const y = top + row * rowH;
-                const label = noteLabel(n);
+              {Array.from({ length: strings }, (_, i) => {
+                const y = yOff + top + i * rowH;
+                const label = tab.tuning[strings - 1 - i]!.replace(/\d+$/, "");
                 return (
-                  <g key={`${ci}-${n.s}`}>
-                    <rect
-                      x={x - 2}
-                      y={y - 8}
-                      width={Math.max(18, label.length * 7)}
-                      height={16}
-                      fill="var(--ff-bg-elevated)"
-                    />
-                    <text
-                      x={x + 2}
-                      y={y + 4}
-                      fontSize="13"
-                      fontWeight="600"
-                      fontFamily="IBM Plex Mono, monospace"
-                      fill={active ? "var(--ff-amber)" : "var(--ff-fg)"}
-                    >
+                  <g key={i}>
+                    <text x={8} y={y + 4} fill="currentColor" className="fill-muted" fontSize="11" fontFamily="IBM Plex Mono, monospace">
                       {label}
                     </text>
+                    <line x1={left} y1={y} x2={width - 12} y2={y} stroke="currentColor" strokeOpacity="0.22" />
+                  </g>
+                );
+              })}
+              {lineCols.map((col, ci) => {
+                const global = base + ci;
+                const x = left + ci * colW;
+                const active = global === activeCol;
+                return (
+                  <g
+                    key={global}
+                    onClick={() => onColClick?.(global)}
+                    className={onColClick ? "cursor-pointer" : undefined}
+                  >
+                    {active ? (
+                      <rect
+                        x={x - 4}
+                        y={yOff + top - 10}
+                        width={colW}
+                        height={strings * rowH + 16}
+                        fill="var(--ff-amber)"
+                        opacity="0.12"
+                        rx="4"
+                      />
+                    ) : null}
+                    {col.n.map((n) => {
+                      const row = strings - 1 - n.s;
+                      const y = yOff + top + row * rowH;
+                      const label = noteLabel(n);
+                      return (
+                        <g key={`${global}-${n.s}`}>
+                          <rect
+                            x={x - 2}
+                            y={y - 8}
+                            width={Math.max(18, label.length * 7)}
+                            height={16}
+                            fill="var(--ff-bg-elevated)"
+                          />
+                          <text
+                            x={x + 2}
+                            y={y + 4}
+                            fontSize="13"
+                            fontWeight="600"
+                            fontFamily="IBM Plex Mono, monospace"
+                            fill={active ? "var(--ff-amber)" : "var(--ff-fg)"}
+                          >
+                            {label}
+                          </text>
+                        </g>
+                      );
+                    })}
                   </g>
                 );
               })}

@@ -1,18 +1,24 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Lock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
+import { TunerMeter, TUNER_FACES, type TunerFace } from "@/components/fretforge/tuner-faces";
 import { TabPlayerEngine, toneBurst } from "@/lib/fretforge/audio";
 import { noteFromFreq, TUNINGS, noteFreq } from "@/lib/fretforge/music";
 import { detectPitch } from "@/lib/fretforge/pitch";
+import { isFaceFree, loadPlan } from "@/lib/fretforge/plan";
 
 export const Route = createFileRoute("/tuner")({ component: TunerPage });
 
 function TunerPage() {
+  const navigate = useNavigate();
   const [live, setLive] = useState(false);
   const [err, setErr] = useState("");
   const [hz, setHz] = useState<number | null>(null);
   const [tuningName, setTuningName] = useState("Standard");
   const [chromatic, setChromatic] = useState(false);
+  const [face, setFace] = useState<TunerFace>("dial");
+  const [plan, setPlan] = useState<"free" | "premium">("free");
   const [metroOn, setMetroOn] = useState(false);
   const [bpm, setBpm] = useState(100);
   const [beat, setBeat] = useState(0);
@@ -20,6 +26,10 @@ function TunerPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const metro = useRef(new TabPlayerEngine());
   const metroTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    setPlan(loadPlan());
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -85,40 +95,55 @@ function TunerPage() {
 
   const reading = hz ? noteFromFreq(hz) : null;
   const strings = TUNINGS[tuningName] ?? TUNINGS.Standard!;
-  const needle = Math.max(-50, Math.min(50, reading?.cents ?? 0));
   const inTune = reading !== null && Math.abs(reading.cents) < 8;
 
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl px-4 py-10">
-        <p className="font-display text-xs tracking-[0.24em] text-amber">TUNE</p>
-        <h1 className="mt-1 font-display text-5xl tracking-[0.05em]">Headstock</h1>
-        <p className="mt-3 text-muted">Mic-based pitch. No cable. Matches the room, not a plugin.</p>
+        <h1 className="font-display text-5xl">Tuner</h1>
 
-        <div className="mt-8 wood-panel rounded-xl p-6">
-          <div className="relative mx-auto h-40 max-w-md">
-            <div className="absolute inset-x-0 bottom-0 h-px bg-border" />
-            <div
-              className="absolute bottom-0 left-1/2 h-32 w-0.5 origin-bottom bg-amber transition-transform duration-150"
-              style={{ transform: `translateX(-50%) rotate(${needle * 1.1}deg)` }}
-            />
-            <div className="absolute bottom-0 left-1/2 size-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-amber amp-glow" />
-          </div>
-          <div className="mt-6 text-center">
-            <div className="font-display text-6xl tabular-nums tracking-[0.08em]">
-              {reading ? `${reading.name}${reading.octave}` : "--"}
-            </div>
-            <div className="mt-1 font-mono text-sm text-muted">
-              {hz ? `${hz.toFixed(1)} Hz · ${reading!.cents >= 0 ? "+" : ""}${reading!.cents.toFixed(0)} cents` : "Waiting for a string"}
-            </div>
-            <div className={`mt-3 text-sm ${inTune ? "text-in-tune" : "text-subtle"}`}>
-              {reading ? (inTune ? "In tune" : reading.cents < 0 ? "Flat" : "Sharp") : ""}
-            </div>
-          </div>
+        <div className="mt-6 flex flex-wrap gap-2">
+          {TUNER_FACES.map((f) => {
+            const locked = plan !== "premium" && !isFaceFree(f.id);
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    void navigate({ to: "/upgrade" });
+                    return;
+                  }
+                  setFace(f.id);
+                }}
+                className={
+                  face === f.id
+                    ? "inline-flex items-center gap-1 rounded-sm bg-amber px-3 py-2 text-sm text-bg"
+                    : "inline-flex items-center gap-1 rounded-sm border border-border px-3 py-2 text-sm text-muted"
+                }
+              >
+                {f.label}
+                {locked ? <Lock className="size-3" /> : null}
+              </button>
+            );
+          })}
+        </div>
+        {plan !== "premium" ? (
+          <p className="mt-3 text-sm text-muted">
+            Dial, Digital, Classical. The rest sit on{" "}
+            <Link to="/upgrade" className="text-amber">
+              Booth
+            </Link>
+            .
+          </p>
+        ) : null}
+
+        <div className="mt-4 wood-panel rounded-xl p-6">
+          <TunerMeter face={face} reading={reading} hz={hz} inTune={inTune} />
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             {!live ? (
-              <button type="button" onClick={() => void start()} className="h-12 rounded-md bg-amber px-6 font-display tracking-[0.14em] text-bg">
-                START TUNER
+              <button type="button" onClick={() => void start()} className="h-12 rounded-md bg-amber px-6 font-display text-lg uppercase text-bg">
+                Start
               </button>
             ) : (
               <button type="button" onClick={stop} className="h-12 rounded-md border border-border px-6 text-sm">
@@ -144,7 +169,7 @@ function TunerPage() {
           </label>
           <label className="flex items-end gap-2 text-sm text-muted">
             <input type="checkbox" checked={chromatic} onChange={(e) => setChromatic(e.target.checked)} />
-            Chromatic mode
+            Chromatic
           </label>
         </div>
 
@@ -164,14 +189,14 @@ function TunerPage() {
         ) : null}
 
         <section className="mt-10 rounded-xl border border-border bg-surface p-5">
-          <h2 className="font-display text-2xl tracking-[0.06em]">Metronome</h2>
+          <h2 className="font-display text-2xl">Metronome</h2>
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => setMetroOn((v) => !v)}
-              className="h-11 rounded-md bg-amber px-4 font-display tracking-[0.12em] text-bg"
+              className="h-11 rounded-md bg-amber px-4 font-display text-bg"
             >
-              {metroOn ? "STOP" : "START"}
+              {metroOn ? "Stop" : "Start"}
             </button>
             <label className="flex items-center gap-2 text-xs text-muted">
               BPM
@@ -180,10 +205,7 @@ function TunerPage() {
             </label>
             <div className="flex gap-2">
               {[0, 1, 2, 3].map((i) => (
-                <span
-                  key={i}
-                  className={`size-3 rounded-full ${metroOn && beat === i ? "bg-amber" : "bg-fret"}`}
-                />
+                <span key={i} className={`size-3 rounded-full ${metroOn && beat === i ? "bg-amber" : "bg-fret"}`} />
               ))}
             </div>
           </div>

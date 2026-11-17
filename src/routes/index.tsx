@@ -1,94 +1,159 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
+import { SongSearch } from "@/components/fretforge/song-search";
+import { TabStaff } from "@/components/fretforge/tab-staff";
 import { CATALOG, GENRES } from "@/lib/fretforge/catalog";
 import { formatTuning } from "@/lib/fretforge/music";
+import { FretMark } from "@/components/fretforge/logo";
+import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
+import { generateTabWithAi } from "@/lib/fretforge/generate";
+import { labelFromLink, openFromQuery } from "@/lib/fretforge/open-song";
+import { findTab, loadRecent, saveUserTab } from "@/lib/fretforge/storage";
+import type { SongTab } from "@/lib/fretforge/types";
 
 export const Route = createFileRoute("/")({ component: Home });
-
-const SHOTS = [
-  "/stage/unsplash-stage.jpg",
-  "/stage/guitar.jpg",
-  "/stage/crowd.jpg",
-  "/stage/arena.jpg",
-  "/stage/unsplash-crowd.jpg",
-  "/stage/guitarist.jpg",
-  "/stage/unsplash-pit.jpg",
-] as const;
 
 function Home() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [genre, setGenre] = useState("All");
+  const { user, isPending } = useAccount();
   const featured = CATALOG.filter((s) => s.featured);
+  const [recentTab, setRecentTab] = useState<SongTab | undefined>(CATALOG[0]);
+
+  useEffect(() => {
+    const id = loadRecent()[0];
+    const found = id ? findTab(id) : undefined;
+    setRecentTab(found ?? CATALOG[0]);
+  }, []);
   const list = useMemo(() => {
     return CATALOG.filter((s) => genre === "All" || s.genre === genre);
   }, [genre]);
 
+  const [link, setLink] = useState("");
+  const [linkStatus, setLinkStatus] = useState("");
+
+  function openQuery(query: string) {
+    const text = query.trim();
+    if (!text) return;
+    const tab = openFromQuery(text);
+    void navigate({ to: "/tab/$slug", params: { slug: tab.slug } });
+  }
+
   function go(e: React.FormEvent) {
     e.preventDefault();
-    const query = q.trim();
-    if (!query) return;
-    void navigate({ to: "/forge", search: { q: query } });
+    openQuery(q);
+  }
+
+  async function fromLink(e: React.FormEvent) {
+    e.preventDefault();
+    const raw = link.trim();
+    if (!raw) return;
+    if (!user) {
+      void navigate({ to: "/login" });
+      return;
+    }
+    setLinkStatus("Listening through the link…");
+    const hint = labelFromLink(raw);
+    try {
+      const ai = await Promise.race([
+        generateTabWithAi({ data: { query: `Song from this link: ${raw}` } }),
+        new Promise<{ ok: false }>((resolve) => {
+          window.setTimeout(() => resolve({ ok: false }), 8000);
+        }),
+      ]);
+      if (ai.ok) {
+        saveUserTab(ai.tab);
+        void navigate({ to: "/tab/$slug", params: { slug: ai.tab.slug } });
+        return;
+      }
+    } catch {
+      /* local cut */
+    }
+    const tab = openFromQuery(hint);
+    setLinkStatus("");
+    void navigate({ to: "/tab/$slug", params: { slug: tab.slug } });
   }
 
   return (
     <AppShell>
-      <section className="relative overflow-hidden border-b border-border">
-        <img
-          src="/stage/unsplash-pit.jpg"
-          alt="Concert crowd facing a lit stage"
-          className="block h-[420px] w-full object-cover object-[center_30%] md:h-[520px]"
-        />
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-4 pb-8 pt-24">
-          <div className="mx-auto max-w-6xl">
-            <h1 className="font-display text-4xl text-white md:text-5xl">Guitar tabs</h1>
-            <p className="mt-2 max-w-md text-sm text-white/85">
-              Search a song, open a catalog chart, or write your own. Tuner and metronome are built in.
-            </p>
-            <form onSubmit={go} className="mt-5 flex w-full max-w-xl flex-col gap-2 sm:flex-row">
+      <section className="border-b border-border bg-black">
+        <div className="mx-auto max-w-3xl px-4 py-10 sm:py-16">
+          <FretMark className="mx-auto h-auto w-full max-w-2xl" />
+          <form onSubmit={go} className="mt-8 flex w-full gap-2">
+            <SongSearch
+              value={q}
+              onChange={setQ}
+              onSubmitQuery={openQuery}
+              dark
+              inputClassName="h-11 w-full rounded-sm border border-white/25 bg-black px-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-white"
+            />
+            <button type="submit" className="h-11 shrink-0 rounded-sm border border-white bg-white px-4 text-sm text-black">
+              Search
+            </button>
+          </form>
+          <form onSubmit={(e) => void fromLink(e)} className="mt-8 border-t border-white/15 pt-6">
+            <h2 className="text-sm text-white/70">Can't find a tab? Generate it.</h2>
+            <div className="mt-3 flex gap-2">
               <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Song + artist"
-                className="h-12 flex-1 rounded-sm border border-white/20 bg-black/60 px-4 text-sm text-white outline-none placeholder:text-white/50 focus:border-amber"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://"
+                className="h-11 w-full rounded-sm border border-white/25 bg-black px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-white"
               />
-              <button
-                type="submit"
-                className="h-12 rounded-sm bg-amber px-5 font-display text-bg transition-transform duration-150 active:scale-[0.98]"
-              >
-                Search
+              <button type="submit" className="h-11 shrink-0 rounded-sm border border-white/40 px-4 text-sm text-white">
+                Generate Tab
               </button>
-            </form>
-            <div className="mt-3 flex flex-wrap gap-4 text-sm text-white">
-              <Link to="/workshop" className="text-white no-underline hover:underline">
-                New tab
-              </Link>
-              <Link to="/tuner" className="text-white no-underline hover:underline">
-                Tuner
-              </Link>
-              <Link to="/my" className="text-white no-underline hover:underline">
-                Saved
-              </Link>
             </div>
-          </div>
+            {linkStatus ? <p className="mt-2 text-xs text-white/50">{linkStatus}</p> : null}
+          </form>
         </div>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-4 py-12">
-        <div className="mb-6 flex items-end justify-between">
-          <h2 className="font-display text-3xl text-fg">Featured</h2>
-          <p className="text-xs text-muted">{featured.length} featured charts</p>
+      <section className="relative mx-auto max-w-6xl px-4 py-8 sm:py-10">
+        <div className="mb-3 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-3xl font-extrabold uppercase sm:text-4xl">Recently opened</h2>
+            {user && recentTab ? (
+              <p className="mt-1 text-sm text-muted">
+                {recentTab.title}
+                <span className="text-subtle"> · {recentTab.artist}</span>
+              </p>
+            ) : null}
+          </div>
+          {user ? (
+            <Link
+              to="/tab/$slug"
+              params={{ slug: recentTab?.slug ?? CATALOG[0]!.slug }}
+              className="text-sm text-amber no-underline hover:underline"
+            >
+              Open
+            </Link>
+          ) : null}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((song, i) => (
-            <SongCard key={song.id} song={song} shot={SHOTS[i % SHOTS.length]!} />
+        {isPending ? (
+          <div className="h-24 rounded-sm border border-border" />
+        ) : user ? (
+          <div className="overflow-x-auto rounded-sm border border-border bg-bg p-2 sm:p-3">
+            {recentTab ? <TabStaff tab={recentTab} compact /> : null}
+          </div>
+        ) : (
+          <NeedAccount line="Sign in to keep a last-opened chart." />
+        )}
+      </section>
+
+      <section className="relative mx-auto max-w-6xl px-4 pb-8">
+        <h2 className="mb-3 font-display text-3xl font-extrabold uppercase sm:text-4xl">Featured</h2>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+          {featured.map((song) => (
+            <SongCard key={song.id} song={song} />
           ))}
         </div>
       </section>
 
-      <section className="relative mx-auto max-w-6xl px-4 pb-16">
-        <div className="mb-4 flex flex-wrap gap-2">
+      <section className="relative mx-auto max-w-6xl px-4 pb-12">
+        <div className="mb-3 flex flex-wrap gap-1.5">
           {["All", ...GENRES].map((g) => (
             <button
               key={g}
@@ -96,77 +161,54 @@ function Home() {
               onClick={() => setGenre(g)}
               className={
                 genre === g
-                  ? "rounded-sm bg-amber px-3 py-2 text-sm text-bg"
-                  : "rounded-sm border border-border bg-bg/50 px-3 py-2 text-sm text-muted"
+                  ? "rounded-sm bg-amber px-2.5 py-1.5 text-xs text-bg sm:text-sm"
+                  : "rounded-sm border border-border bg-bg px-2.5 py-1.5 text-xs text-muted sm:text-sm"
               }
             >
               {g}
             </button>
           ))}
         </div>
-        <div className="overflow-hidden rounded-md border border-border bg-bg/70">
+        <div className="overflow-hidden rounded-sm border border-border bg-bg">
           {list.map((song) => (
             <Link
               key={song.id}
               to="/tab/$slug"
               params={{ slug: song.slug }}
-              className="flex flex-col gap-1 border-b border-border px-4 py-3.5 no-underline last:border-b-0 sm:flex-row sm:items-center sm:justify-between"
+              className="grid grid-cols-[1fr_auto] items-center gap-2 border-b border-border px-3 py-2.5 no-underline last:border-b-0 hover:-translate-y-px hover:bg-surface sm:grid-cols-[1fr_auto_auto] sm:px-4"
             >
-              <div>
-                <div className="font-display text-lg text-fg">{song.title}</div>
-                <div className="text-sm text-muted">{song.artist}</div>
+              <div className="min-w-0">
+                <div className="truncate font-display text-lg font-bold uppercase leading-tight text-fg sm:text-xl">
+                  {song.title}
+                </div>
+                <div className="truncate text-xs text-muted sm:text-sm">{song.artist}</div>
               </div>
-              <div className="flex flex-wrap gap-3 font-mono text-xs text-subtle">
-                <span>{song.genre}</span>
-                <span>{formatTuning(song.tuning)}</span>
-                <span>{song.difficulty}/5</span>
+              <div className="hidden font-mono text-xs text-subtle sm:block">{formatTuning(song.tuning)}</div>
+              <div className="text-right font-mono text-[11px] text-subtle">
+                {song.genre}
+                <span className="mt-0.5 block">{song.difficulty}/5</span>
               </div>
             </Link>
           ))}
-        </div>
-      </section>
-
-      <section className="relative overflow-hidden border-t border-border">
-        <img src="/stage/unsplash-crowd.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-black/35" />
-        <div className="relative mx-auto flex max-w-6xl flex-col gap-3 px-4 py-14 md:flex-row md:items-end md:justify-between">
-          <p className="max-w-md font-display text-3xl leading-tight text-fg">Listen on YouTube or Spotify while you read the tab.</p>
-          <Link
-            to="/forge"
-            search={{ q: "" }}
-            className="inline-flex h-11 items-center rounded-sm bg-amber px-5 font-display text-bg no-underline"
-          >
-            Search a song
-          </Link>
         </div>
       </section>
     </AppShell>
   );
 }
 
-function SongCard({
-  song,
-  shot,
-}: {
-  song: (typeof CATALOG)[number];
-  shot: (typeof SHOTS)[number];
-}) {
+function SongCard({ song }: { song: (typeof CATALOG)[number] }) {
   return (
     <Link
       to="/tab/$slug"
       params={{ slug: song.slug }}
-      className="group block overflow-hidden rounded-md border border-border bg-bg/70 no-underline"
+      className="ff-card block rounded-sm border border-border bg-bg px-3 py-3 no-underline sm:px-4 sm:py-4"
     >
-      <div className="relative h-36 overflow-hidden">
-        <img src={shot} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg to-transparent" />
-        <span className="absolute bottom-3 left-3 text-xs text-fg/90">{song.genre}</span>
-      </div>
-      <div className="px-4 py-3">
-        <h3 className="font-display text-xl text-fg">{song.title}</h3>
-        <p className="text-sm text-muted">{song.artist}</p>
-        <p className="mt-2 font-mono text-xs text-subtle">{formatTuning(song.tuning)}</p>
-      </div>
+      <div className="text-[11px] uppercase tracking-wide text-subtle">{song.genre}</div>
+      <h3 className="mt-1 font-display text-lg font-extrabold uppercase leading-tight text-fg sm:text-2xl">
+        {song.title}
+      </h3>
+      <p className="mt-0.5 truncate text-xs text-muted sm:text-sm">{song.artist}</p>
+      <p className="mt-2 font-mono text-[11px] text-subtle">{formatTuning(song.tuning)}</p>
     </Link>
   );
 }

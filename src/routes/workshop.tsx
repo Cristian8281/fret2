@@ -1,13 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
 import { TabStaff } from "@/components/fretforge/tab-staff";
 import { blankTab } from "@/lib/fretforge/blank";
 import { tabToAscii } from "@/lib/fretforge/ascii";
 import { getBySlug } from "@/lib/fretforge/catalog";
+import { publishVersion } from "@/lib/fretforge/community";
 import { findTab, saveUserTab } from "@/lib/fretforge/storage";
 import type { NoteTech, SongTab, TabNote } from "@/lib/fretforge/types";
-import { TUNINGS } from "@/lib/fretforge/music";
+import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
 
 type WorkshopSearch = { id?: string };
 
@@ -21,7 +22,9 @@ export const Route = createFileRoute("/workshop")({
 const TECHS: NoteTech[] = ["h", "p", "b", "r", "su", "sd", "vib", "pm", "nh", "t", "x"];
 
 function WorkshopPage() {
+  const { user, isPending } = useAccount();
   const { id } = Route.useSearch();
+  const navigate = useNavigate();
   const seeded = (id ? getBySlug(id) : undefined) ?? blankTab();
   const [tab, setTab] = useState<SongTab>(seeded);
 
@@ -77,8 +80,11 @@ function WorkshopPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-6xl px-4 py-8">
-        <p className="font-display text-xs tracking-[0.24em] text-amber">WORKSHOP</p>
-        <h1 className="mt-1 font-display text-4xl tracking-[0.05em]">Build the chart</h1>
+        <h1 className="font-display text-4xl">Editor</h1>
+        {isPending ? <div className="mt-6 h-40 rounded-sm border border-border" /> : null}
+        {!isPending && !user ? <div className="mt-6"><NeedAccount line="Sign in to write and save a chart." /></div> : null}
+        {!isPending && user ? (
+        <>
         <div className="mt-6 grid gap-3 md:grid-cols-2">
           <label className="text-xs text-subtle">
             Title
@@ -189,9 +195,25 @@ function WorkshopPage() {
             <button type="button" onClick={exportAscii} className="h-11 rounded-md border border-border px-4 text-sm">
               Export ASCII
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                const author = window.prompt("Your name on this chart") ?? "";
+                const note = window.prompt("What did you change?") ?? "";
+                const ver = publishVersion(tab, author, note);
+                saveUserTab(tab);
+                setSaved("Published to Collab.");
+                void navigate({ to: "/tab/$slug", params: { slug: ver.tab.slug || ver.songKey }, search: { v: ver.id } });
+              }}
+              className="h-11 rounded-md border border-amber px-4 text-sm text-amber"
+            >
+              Publish
+            </button>
           </div>
           {saved ? <p className="mt-3 text-sm text-muted">{saved}</p> : null}
         </div>
+        </>
+        ) : null}
       </div>
     </AppShell>
   );

@@ -11,11 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChordsRouteImport } from './routes/chords'
+import { Route as CollabRouteImport } from './routes/collab'
 import { Route as ForgeRouteImport } from './routes/forge'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as MarksRouteImport } from './routes/marks'
 import { Route as MyRouteImport } from './routes/my'
+import { Route as ToneRouteImport } from './routes/tone'
 import { Route as TunerRouteImport } from './routes/tuner'
+import { Route as UpgradeRouteImport } from './routes/upgrade'
 import { Route as WorkshopRouteImport } from './routes/workshop'
 import { Route as TabSlugRouteImport } from './routes/tab.$slug'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -27,9 +33,24 @@ const ChordsRoute = ChordsRouteImport.update({
   path: '/chords',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CollabRoute = CollabRouteImport.update({
+  id: '/collab',
+  path: '/collab',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgeRoute = ForgeRouteImport.update({
   id: '/forge',
   path: '/forge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarksRoute = MarksRouteImport.update({
+  id: '/marks',
+  path: '/marks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyRoute = MyRouteImport.update({
@@ -37,9 +58,19 @@ const MyRoute = MyRouteImport.update({
   path: '/my',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToneRoute = ToneRouteImport.update({
+  id: '/tone',
+  path: '/tone',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TunerRoute = TunerRouteImport.update({
   id: '/tuner',
   path: '/tuner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpgradeRoute = UpgradeRouteImport.update({
+  id: '/upgrade',
+  path: '/upgrade',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkshopRoute = WorkshopRouteImport.update({
@@ -52,60 +83,120 @@ const TabSlugRoute = TabSlugRouteImport.update({
   path: '/tab/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chords': typeof ChordsRoute
+  '/collab': typeof CollabRoute
   '/forge': typeof ForgeRoute
+  '/login': typeof LoginRoute
+  '/marks': typeof MarksRoute
   '/my': typeof MyRoute
+  '/tone': typeof ToneRoute
   '/tuner': typeof TunerRoute
+  '/upgrade': typeof UpgradeRoute
   '/workshop': typeof WorkshopRoute
   '/tab/$slug': typeof TabSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chords': typeof ChordsRoute
+  '/collab': typeof CollabRoute
   '/forge': typeof ForgeRoute
+  '/login': typeof LoginRoute
+  '/marks': typeof MarksRoute
   '/my': typeof MyRoute
+  '/tone': typeof ToneRoute
   '/tuner': typeof TunerRoute
+  '/upgrade': typeof UpgradeRoute
   '/workshop': typeof WorkshopRoute
   '/tab/$slug': typeof TabSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/chords': typeof ChordsRoute
+  '/collab': typeof CollabRoute
   '/forge': typeof ForgeRoute
+  '/login': typeof LoginRoute
+  '/marks': typeof MarksRoute
   '/my': typeof MyRoute
+  '/tone': typeof ToneRoute
   '/tuner': typeof TunerRoute
+  '/upgrade': typeof UpgradeRoute
   '/workshop': typeof WorkshopRoute
   '/tab/$slug': typeof TabSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/chords' | '/forge' | '/my' | '/tuner' | '/workshop' | '/tab/$slug'
+    | '/'
+    | '/chords'
+    | '/collab'
+    | '/forge'
+    | '/login'
+    | '/marks'
+    | '/my'
+    | '/tone'
+    | '/tuner'
+    | '/upgrade'
+    | '/workshop'
+    | '/tab/$slug'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chords' | '/forge' | '/my' | '/tuner' | '/workshop' | '/tab/$slug'
+  to:
+    | '/'
+    | '/chords'
+    | '/collab'
+    | '/forge'
+    | '/login'
+    | '/marks'
+    | '/my'
+    | '/tone'
+    | '/tuner'
+    | '/upgrade'
+    | '/workshop'
+    | '/tab/$slug'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/chords'
+    | '/collab'
     | '/forge'
+    | '/login'
+    | '/marks'
     | '/my'
+    | '/tone'
     | '/tuner'
+    | '/upgrade'
     | '/workshop'
     | '/tab/$slug'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChordsRoute: typeof ChordsRoute
+  CollabRoute: typeof CollabRoute
   ForgeRoute: typeof ForgeRoute
+  LoginRoute: typeof LoginRoute
+  MarksRoute: typeof MarksRoute
   MyRoute: typeof MyRoute
+  ToneRoute: typeof ToneRoute
   TunerRoute: typeof TunerRoute
+  UpgradeRoute: typeof UpgradeRoute
   WorkshopRoute: typeof WorkshopRoute
   TabSlugRoute: typeof TabSlugRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -124,11 +215,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChordsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/collab': {
+      id: '/collab'
+      path: '/collab'
+      fullPath: '/collab'
+      preLoaderRoute: typeof CollabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forge': {
       id: '/forge'
       path: '/forge'
       fullPath: '/forge'
       preLoaderRoute: typeof ForgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/marks': {
+      id: '/marks'
+      path: '/marks'
+      fullPath: '/marks'
+      preLoaderRoute: typeof MarksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my': {
@@ -138,11 +250,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tone': {
+      id: '/tone'
+      path: '/tone'
+      fullPath: '/tone'
+      preLoaderRoute: typeof ToneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tuner': {
       id: '/tuner'
       path: '/tuner'
       fullPath: '/tuner'
       preLoaderRoute: typeof TunerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/upgrade': {
+      id: '/upgrade'
+      path: '/upgrade'
+      fullPath: '/upgrade'
+      preLoaderRoute: typeof UpgradeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/workshop': {
@@ -159,17 +285,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TabSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChordsRoute: ChordsRoute,
+  CollabRoute: CollabRoute,
   ForgeRoute: ForgeRoute,
+  LoginRoute: LoginRoute,
+  MarksRoute: MarksRoute,
   MyRoute: MyRoute,
+  ToneRoute: ToneRoute,
   TunerRoute: TunerRoute,
+  UpgradeRoute: UpgradeRoute,
   WorkshopRoute: WorkshopRoute,
   TabSlugRoute: TabSlugRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

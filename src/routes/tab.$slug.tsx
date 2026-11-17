@@ -8,16 +8,26 @@ import { tabToAscii } from "@/lib/fretforge/ascii";
 import { getBySlug } from "@/lib/fretforge/catalog";
 import { findTab, loadFavorites, pushRecent, saveUserTab, toggleFavorite } from "@/lib/fretforge/storage";
 import { formatTuning, TECH_LEGEND } from "@/lib/fretforge/music";
+import { expandShortTab, buildArrangement, hasKnownArrangement } from "@/lib/fretforge/arrange";
+import { getVersion, rateVersion, versionsFor, type TabVersion } from "@/lib/fretforge/community";
+import { useAccount } from "@/components/fretforge/need-account";
+import { toneForSong } from "@/lib/fretforge/tones";
+import { LISTEN_PLACES, sourceLinks } from "@/lib/fretforge/sources";
 import type { SongTab } from "@/lib/fretforge/types";
 
-export const Route = createFileRoute("/tab/$slug")({ component: TabPage });
+type TabSearch = { v?: string };
 
-function listenUrl(title: string, artist: string) {
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${title} ${artist} official`)}`;
-}
+export const Route = createFileRoute("/tab/$slug")({
+  validateSearch: (s: Record<string, unknown>): TabSearch => ({
+    v: typeof s.v === "string" ? s.v : undefined,
+  }),
+  component: TabPage,
+});
 
 function TabPage() {
   const { slug } = Route.useParams();
+  const { v } = Route.useSearch();
+  const { user } = useAccount();
   const catalogHit = getBySlug(slug);
   const [tab, setTab] = useState<SongTab | undefined>(catalogHit);
   const engine = useRef(new TabPlayerEngine());
@@ -27,20 +37,36 @@ function TabPage() {
   const [ascii, setAscii] = useState(false);
   const [loop, setLoop] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
+  const [stackParts, setStackParts] = useState(false);
   const [fav, setFav] = useState(false);
   const [legend, setLegend] = useState(false);
+  const [listenOpen, setListenOpen] = useState(false);
+  const [wiki, setWiki] = useState<TabVersion[]>([]);
 
   useEffect(() => {
     const found = findTab(slug) ?? catalogHit;
-    setTab(found);
-    if (!found) return;
-    setTempo(found.bpm);
-    setFav(loadFavorites().includes(found.id));
-    pushRecent(found.id);
+    const hint = `${found?.title ?? ""} ${found?.artist ?? ""} ${slug}`;
+    const picked = v ? getVersion(v)?.tab : undefined;
+    const raw =
+      picked ??
+      (hasKnownArrangement(hint)
+        ? buildArrangement(found?.title || slug.replace(/-/g, " "), found?.artist || "")
+        : found);
+    const next = raw ? expandShortTab(raw) : raw;
+    setTab(next);
+    if (next) setWiki(versionsFor(next.title, next.artist));
+    if (next) {
+      setTempo(next.bpm);
+      if (found) {
+        setFav(loadFavorites().includes(found.id));
+        pushRecent(found.id);
+      }
+    }
+    if (!found && !picked) return;
     const e = engine.current;
     e.onTick = (head) => setCol(head.colIndex);
     return () => e.stop();
-  }, [slug, catalogHit?.id]);
+  }, [slug, catalogHit?.id, v]);
 
   const asciiText = useMemo(() => (tab ? tabToAscii(tab, trackIndex) : ""), [tab, trackIndex]);
 
@@ -48,10 +74,10 @@ function TabPage() {
     return (
       <AppShell>
         <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-          <h1 className="font-display text-4xl">No tab on the stand</h1>
-          <p className="mt-3 text-muted">That arrangement isn’t in the rack yet.</p>
+          <h1 className="font-display text-4xl">Tab not found</h1>
+          <p className="mt-3 text-muted">Nothing under that name.</p>
           <Link to="/" className="mt-6 inline-block text-amber">
-            Back to the rack
+            Back home
           </Link>
         </div>
       </AppShell>
@@ -59,6 +85,7 @@ function TabPage() {
   }
 
   const song = tab;
+  const links = sourceLinks(tab.title, tab.artist);
 
   async function togglePlay() {
     const e = engine.current;
@@ -77,29 +104,52 @@ function TabPage() {
       <div className="mx-auto max-w-6xl px-4 py-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-display text-xs tracking-[0.24em] text-amber">{tab.genre.toUpperCase()}</p>
-            <h1 className="mt-1 font-display text-4xl tracking-[0.05em] md:text-5xl">{tab.title}</h1>
+            <p className="text-xs text-amber">{tab.genre}</p>
+            <h1 className="mt-1 font-display text-4xl md:text-5xl">{tab.title}</h1>
             <p className="text-muted">{tab.artist}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a
-              href={listenUrl(tab.title, tab.artist)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-11 items-center rounded-md bg-amber px-4 font-display tracking-[0.12em] text-bg no-underline"
-            >
-              LISTEN
-            </a>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setListenOpen((v) => !v)}
+                className="ff-btn inline-flex h-11 items-center rounded-md bg-amber px-4 font-display text-bg"
+              >
+                Listen
+              </button>
+              {listenOpen ? (
+                <div className="absolute right-0 z-20 mt-1 min-w-44 overflow-hidden rounded-sm border border-border bg-bg">
+                  {LISTEN_PLACES.map((place) => (
+                    <a
+                      key={place.id}
+                      href={links[place.id]}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block px-3 py-2 text-sm text-fg no-underline hover:bg-surface"
+                      onClick={() => setListenOpen(false)}
+                    >
+                      {place.label}
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
             <Link
               to="/workshop"
               search={{ id: tab.id }}
               className="inline-flex h-11 items-center rounded-md border border-border px-4 text-sm text-fg no-underline"
             >
-              Edit
+              Refine
             </Link>
             <button
               type="button"
-              onClick={() => setFav(toggleFavorite(tab.id).includes(tab.id))}
+              onClick={() => {
+                if (!user) {
+                  void window.location.assign("/login");
+                  return;
+                }
+                setFav(toggleFavorite(tab.id).includes(tab.id));
+              }}
               className="inline-flex h-11 items-center gap-2 rounded-md border border-border px-4 text-sm"
             >
               <Star className="size-4" fill={fav ? "var(--ff-amber)" : "none"} />
@@ -117,7 +167,100 @@ function TabPage() {
           <Meta label="Source" value={tab.source} />
         </dl>
 
+        <ToneStrip title={tab.title} artist={tab.artist} genre={tab.genre} />
+
+        <section className="mt-4 max-w-xl rounded-sm border border-border bg-bg text-xs">
+          <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
+            <h2 className="font-display text-sm uppercase tracking-wide">Charts</h2>
+            <Link to="/workshop" search={{ id: tab.id }} className="text-xs text-amber no-underline">
+              New cut
+            </Link>
+          </div>
+          {wiki.length ? (
+            wiki.map((ver, i) => (
+              <div key={ver.id} className="flex items-center gap-2 border-b border-border px-3 py-1.5 last:border-b-0">
+                <div className="w-7 shrink-0 font-mono text-[10px] text-subtle">{i === 0 ? "Top" : i + 1}</div>
+                <div className="min-w-0 flex-1 truncate text-fg">{ver.author}</div>
+                <div className="flex items-center gap-px">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-label={`${n} stars`}
+                      className="p-0"
+                      onClick={() =>
+                        setWiki(
+                          rateVersion(ver.id, n)
+                            .filter((x) => x.songKey === ver.songKey)
+                            .sort((a, b) => b.rating - a.rating || b.ratings - a.ratings),
+                        )
+                      }
+                    >
+                      <Star
+                        className="size-3"
+                        fill={n <= Math.round(ver.rating) ? "var(--ff-amber)" : "none"}
+                        color="var(--ff-amber)"
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-1 font-mono text-[10px] text-subtle">{ver.rating.toFixed(1)}</span>
+                </div>
+                <Link
+                  to="/tab/$slug"
+                  params={{ slug }}
+                  search={{ v: ver.id }}
+                  className="text-[11px] text-amber no-underline"
+                >
+                  Open
+                </Link>
+              </div>
+            ))
+          ) : (
+            <p className="px-3 py-2 text-muted">Empty rack for this one.</p>
+          )}
+        </section>
+
+        <div className="mt-6 rounded-sm border border-border bg-bg px-4 py-3 text-sm text-muted">
+          Licensed charts stay on{" "}
+          <a href={links.ultimateGuitar} target="_blank" rel="noreferrer" className="text-amber">
+            Ultimate Guitar
+          </a>{" "}
+          and{" "}
+          <a href={links.songsterr} target="_blank" rel="noreferrer" className="text-amber">
+            Songsterr
+          </a>
+          .
+        </div>
+
         <div className="mt-6 wood-panel rounded-xl p-3 md:p-4">
+          {tab.tracks.length > 1 ? (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {tab.tracks.map((t, i) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTrackIndex(i);
+                  setStackParts(false);
+                }}
+                className={
+                  !stackParts && trackIndex === i
+                    ? "rounded-sm bg-amber px-3 py-2 text-xs text-bg"
+                    : "rounded-sm border border-border px-3 py-2 text-xs text-muted"
+                }
+              >
+                {t.name}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setStackParts(true)}
+              className={stackParts ? "rounded-sm bg-amber px-3 py-2 text-xs text-bg" : "rounded-sm border border-border px-3 py-2 text-xs text-muted"}
+            >
+              All parts
+            </button>
+          </div>
+          ) : null}
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -148,29 +291,25 @@ function TabPage() {
             <button type="button" onClick={() => setLegend((v) => !v)} className="rounded-sm border border-border px-3 py-2 text-xs">
               Legend
             </button>
-            {tab.tracks.length > 1 ? (
-              <select
-                value={trackIndex}
-                onChange={(e) => setTrackIndex(Number(e.target.value))}
-                className="h-10 rounded-md border border-border bg-surface px-2 text-xs"
-              >
-                {tab.tracks.map((t, i) => (
-                  <option key={t.id} value={i}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            ) : null}
           </div>
           {ascii ? (
             <pre className="overflow-x-auto rounded-md bg-bg p-4 font-mono text-xs text-fg">{asciiText}</pre>
+          ) : stackParts ? (
+            <div className="grid gap-4">
+              {tab.tracks.map((t, i) => (
+                <div key={t.id}>
+                  <p className="mb-2 text-xs uppercase tracking-wide text-amber">{t.name}</p>
+                  <TabStaff tab={tab} trackIndex={i} activeCol={trackIndex === i ? col : -1} onColClick={setCol} />
+                </div>
+              ))}
+            </div>
           ) : (
             <TabStaff tab={tab} trackIndex={trackIndex} activeCol={col} onColClick={setCol} />
           )}
         </div>
 
         <p className="mt-3 text-xs text-subtle">
-          Educational excerpt. Accuracy varies — edit freely. Playback is a synthesized arrangement, not the original recording.
+          Synth through the staff. Not the record.
         </p>
 
         {legend ? (
@@ -215,6 +354,32 @@ function TabPage() {
         </section>
       </div>
     </AppShell>
+  );
+}
+
+function ToneStrip({ title, artist, genre }: { title: string; artist: string; genre: string }) {
+  const patch = toneForSong(title, artist, genre);
+  return (
+    <section className="mt-4 rounded-sm border border-border px-3 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-sm uppercase">Tone</h2>
+        <Link to="/tone" className="text-[11px] text-muted no-underline">
+          Board
+        </Link>
+      </div>
+      <p className="mt-1 text-sm text-fg">
+        {patch.name}
+        <span className="text-subtle"> · {patch.amp}</span>
+      </p>
+      <p className="mt-1 text-[11px] text-subtle">{patch.chain.join(" → ")}</p>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
+        {patch.knobs.map((k) => (
+          <span key={k.id}>
+            {k.label} {k.value}
+          </span>
+        ))}
+      </div>
+    </section>
   );
 }
 

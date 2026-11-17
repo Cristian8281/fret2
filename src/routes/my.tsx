@@ -3,11 +3,12 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
 import { deleteUserTab, loadFavorites, loadRecent, loadUserTabs } from "@/lib/fretforge/storage";
 import { CATALOG } from "@/lib/fretforge/catalog";
-import type { SongTab } from "@/lib/fretforge/types";
+import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
 
 export const Route = createFileRoute("/my")({ component: MyPage });
 
 function MyPage() {
+  const { user, isPending } = useAccount();
   const [tick, setTick] = useState(0);
   const favs = useMemo(() => loadFavorites(), [tick]);
   const recent = useMemo(() => loadRecent(), [tick]);
@@ -20,29 +21,31 @@ function MyPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-6xl px-4 py-10">
-        <p className="font-display text-xs tracking-[0.24em] text-amber">CASE</p>
-        <h1 className="mt-1 font-display text-5xl tracking-[0.05em]">My tabs</h1>
-        <p className="mt-3 text-muted">Favorites, recents, and charts you forged — stored on this device.</p>
+        <h1 className="font-display text-5xl">My tabs</h1>
+        {isPending ? <div className="mt-8 h-32 rounded-sm border border-border" /> : null}
+        {!isPending && !user ? <div className="mt-8"><NeedAccount line="Sign in to keep charts on this account." /></div> : null}
+        {!isPending && user ? (
+        <>
 
-        <Section title="On the nail">
+        <Section title="Favorites">
           {favs.length ? (
             favs.map((id) => {
               const s = resolve(id);
               return s ? <Row key={id} song={s} /> : null;
             })
           ) : (
-            <Empty text="Star a chart and it lands here." />
+            <Empty text="Star a tab to keep it here." />
           )}
         </Section>
 
-        <Section title="Recently opened">
+        <Section title="Recent">
           {recent.length ? (
             recent.map((id) => {
               const s = resolve(id);
               return s ? <Row key={id} song={s} /> : null;
             })
           ) : (
-            <Empty text="Open a tab and the trail starts." />
+            <Empty text="Open a tab and it shows up here." />
           )}
         </Section>
 
@@ -67,6 +70,8 @@ function MyPage() {
             <Empty text="Nothing saved from the workshop yet." />
           )}
         </Section>
+        </>
+        ) : null}
       </div>
     </AppShell>
   );

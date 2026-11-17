@@ -1,0 +1,27 @@
+{
+  "name": "fret²",
+  "asciiName": "fretsquared",
+  "wantedDomain": "https://fretsquared.com",
+  "tagline": "Guitar tabs, tuner, tone, and collab charts.",
+  "stack": "TanStack Start, React, Tailwind, Web Audio",
+  "theme": {
+    "background": "#000000",
+    "foreground": "#ffffff",
+    "border": "rgba(255,255,255,0.16)"
+  },
+  "pages": [
+    { "path": "/", "what": "Search catalog songs, generate from a pasted link" },
+    { "path": "/tab/:slug", "what": "Full tab, listen links, tone strip, collab charts" },
+    { "path": "/tuner", "what": "Chromatic tuner faces + metronome" },
+    { "path": "/tone", "what": "Pedal / amp number patches" },
+    { "path": "/marks", "what": "Tab symbols and chord shapes" },
+    { "path": "/workshop", "what": "Write and publish a chart (signed in)" },
+    { "path": "/collab", "what": "Shared cuts and ratings" },
+    { "path": "/my", "what": "Saved and recent tabs (signed in)" },
+    { "path": "/login", "what": "Google or email" },
+    { "path": "/upgrade", "what": "Stage free / Booth premium tuner faces" }
+  ],
+  "auth": ["Google", "email + password"],
+  "premium": "Extra tuner faces on Booth",
+  "pwa": true
+}
