@@ -7,6 +7,7 @@ import { CATALOG, GENRES } from "@/lib/fretforge/catalog";
 import { formatTuning } from "@/lib/fretforge/music";
 import { FretMark } from "@/components/fretforge/logo";
 import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
+import { StageSpinner } from "@/components/fretforge/stage-spinner";
 import { generateTabWithAi } from "@/lib/fretforge/generate";
 import { labelFromLink, openFromQuery } from "@/lib/fretforge/open-song";
 import { findTab, loadRecent, saveUserTab } from "@/lib/fretforge/storage";
@@ -106,7 +107,12 @@ function Home() {
                 Generate Tab
               </button>
             </div>
-            {linkStatus ? <p className="mt-2 text-xs text-white/50">{linkStatus}</p> : null}
+            {linkStatus ? (
+              <div className="mt-3 flex items-center gap-3 text-xs text-white/50">
+                <StageSpinner size="sm" className="!justify-start" />
+                <span>{linkStatus}</span>
+              </div>
+            ) : null}
           </form>
         </div>
       </section>
@@ -133,7 +139,7 @@ function Home() {
           ) : null}
         </div>
         {isPending ? (
-          <div className="h-24 rounded-sm border border-border" />
+          <StageSpinner className="h-24 rounded-sm border border-border" />
         ) : user ? (
           <div className="overflow-x-auto rounded-sm border border-border bg-bg p-2 sm:p-3">
             {recentTab ? <TabStaff tab={recentTab} compact /> : null}

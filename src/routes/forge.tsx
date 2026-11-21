@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { openFromQuery } from "@/lib/fretforge/open-song";
+import { StageSpinner } from "@/components/fretforge/stage-spinner";
 
 type ForgeSearch = { q?: string };
 
@@ -23,5 +24,9 @@ function ForgeRedirect() {
     const tab = openFromQuery(text);
     void navigate({ to: "/tab/$slug", params: { slug: tab.slug }, replace: true });
   }, [q, navigate]);
-  return null;
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-black text-white">
+      <StageSpinner />
+    </div>
+  );
 }

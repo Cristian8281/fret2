@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
 import { GROK_PROVIDERS, authClient, authEnabled, signIn } from "@/lib/auth/client";
+import { StageSpinner } from "@/components/fretforge/stage-spinner";
 
 export const Route = createFileRoute("/login")({ component: Login });
 
@@ -77,8 +78,8 @@ function Login() {
                 className="h-11 w-full rounded-sm border border-border bg-surface px-3 text-sm"
               />
               {err ? <p className="text-sm text-crimson">{err}</p> : null}
-              <button type="submit" disabled={busy} className="h-11 w-full rounded-sm bg-white text-sm text-black">
-                {busy ? "…" : mode === "up" ? "Create account" : "Sign in"}
+              <button type="submit" disabled={busy} className="flex h-11 w-full items-center justify-center rounded-sm bg-white text-sm text-black">
+                {busy ? <StageSpinner size="sm" /> : mode === "up" ? "Create account" : "Sign in"}
               </button>
             </form>
             <button

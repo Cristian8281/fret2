@@ -299,23 +299,23 @@ export function TunerMeter({
   }
 
   return (
-    <div className="relative mx-auto h-44 max-w-md">
-      <div className="absolute inset-x-8 bottom-6 h-px bg-border" />
-      {[-40, -20, 0, 20, 40].map((t) => (
-        <span
-          key={t}
-          className="absolute bottom-6 w-px bg-silver"
-          style={{ left: `${50 + t}%`, height: t === 0 ? 18 : 10 }}
+    <div className="mx-auto flex max-w-md flex-col items-center">
+      <div className="font-display text-5xl leading-none">{label}</div>
+      <div className={`mt-1 text-sm ${toneClass(inTune, cents)}`}>{status}</div>
+      <div className="relative mt-3 h-36 w-full">
+        <div className="absolute inset-x-8 bottom-3 h-px bg-border" />
+        {[-40, -20, 0, 20, 40].map((t) => (
+          <span
+            key={t}
+            className="absolute bottom-3 w-px bg-silver"
+            style={{ left: `${50 + t}%`, height: t === 0 ? 18 : 10 }}
+          />
+        ))}
+        <div
+          className="absolute bottom-3 left-1/2 h-32 w-0.5 origin-bottom bg-amber transition-transform duration-150"
+          style={{ transform: `translateX(-50%) rotate(${needle * 1.15}deg)` }}
         />
-      ))}
-      <div
-        className="absolute bottom-6 left-1/2 h-32 w-0.5 origin-bottom bg-amber transition-transform duration-150"
-        style={{ transform: `translateX(-50%) rotate(${needle * 1.15}deg)` }}
-      />
-      <div className="absolute bottom-6 left-1/2 size-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-amber" />
-      <div className="absolute inset-x-0 bottom-0 text-center">
-        <div className="font-display text-5xl">{label}</div>
-        <div className={`text-sm ${toneClass(inTune, cents)}`}>{status}</div>
+        <div className="absolute bottom-3 left-1/2 size-3 -translate-x-1/2 translate-y-1/2 rounded-full bg-amber" />
       </div>
     </div>
   );

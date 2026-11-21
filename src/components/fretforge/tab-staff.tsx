@@ -107,17 +107,15 @@ export function TabStaff({
                     onClick={() => onColClick?.(global)}
                     className={onColClick ? "cursor-pointer" : undefined}
                   >
-                    {active ? (
-                      <rect
-                        x={x - 4}
-                        y={yOff + top - 10}
-                        width={colW}
-                        height={strings * rowH + 16}
-                        fill="var(--ff-amber)"
-                        opacity="0.12"
-                        rx="4"
-                      />
-                    ) : null}
+                    <rect
+                      x={x - 4}
+                      y={yOff + top - 10}
+                      width={colW}
+                      height={strings * rowH + 16}
+                      fill={active ? "var(--ff-amber)" : "transparent"}
+                      opacity={active ? 0.12 : 1}
+                      rx="4"
+                    />
                     {col.n.map((n) => {
                       const row = strings - 1 - n.s;
                       const y = yOff + top + row * rowH;

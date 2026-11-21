@@ -2,11 +2,17 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-r
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { ThemeProvider } from "@/components/fretforge/theme";
+import { StageSpinner } from "@/components/fretforge/stage-spinner";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "fret²";
 
 export const Route = createRootRoute({
+  pendingComponent: () => (
+    <div className="flex min-h-dvh items-center justify-center bg-black text-white">
+      <StageSpinner />
+    </div>
+  ),
   head: () => ({
     meta: [
       { charSet: "utf-8" },

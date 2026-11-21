@@ -1,11 +1,9 @@
-import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { THEME_LABEL, THEMES } from "@/lib/fretforge/types";
 import { SignedIn, SignedOut, UserButton } from "@/lib/auth/gates";
 import { FretWordmark } from "./logo";
-import { openFromQuery } from "@/lib/fretforge/open-song";
-import { SongSearch } from "./song-search";
 import { useTheme } from "./theme";
 
 const NAV = [
@@ -20,20 +18,9 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, setTheme } = useTheme();
-  const navigate = useNavigate();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-
-  function submitSearch(e: React.FormEvent) {
-    e.preventDefault();
-    const query = q.trim();
-    if (!query) return;
-    const tab = openFromQuery(query);
-    void navigate({ to: "/tab/$slug", params: { slug: tab.slug } });
-    setOpen(false);
-  }
 
   return (
     <div className="relative min-h-dvh text-fg">
@@ -75,19 +62,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         {open ? (
           <div className="border-t border-border px-4 py-3">
-            <form onSubmit={submitSearch} className="mb-3">
-              <SongSearch
-                value={q}
-                onChange={setQ}
-                onSubmitQuery={(query) => {
-                  if (!query.trim()) return;
-                  const tab = openFromQuery(query);
-                  void navigate({ to: "/tab/$slug", params: { slug: tab.slug } });
-                  setOpen(false);
-                }}
-                inputClassName="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg outline-none"
-              />
-            </form>
             <div className="flex flex-col">
               {NAV.map((item) => (
                 <Link
@@ -118,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main>{children}</main>
         <footer className="border-t border-border bg-bg/80">
           <div className="mx-auto max-w-6xl px-4 py-6 text-xs text-subtle">
-            Photos from Unsplash. Charts on fret<sup>2</sup>.
+            fret<sup>2</sup>.
           </div>
         </footer>
       </div>

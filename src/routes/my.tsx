@@ -4,6 +4,7 @@ import { AppShell } from "@/components/fretforge/app-shell";
 import { deleteUserTab, loadFavorites, loadRecent, loadUserTabs } from "@/lib/fretforge/storage";
 import { CATALOG } from "@/lib/fretforge/catalog";
 import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
+import { StageSpinner } from "@/components/fretforge/stage-spinner";
 
 export const Route = createFileRoute("/my")({ component: MyPage });
 
@@ -22,7 +23,7 @@ function MyPage() {
     <AppShell>
       <div className="mx-auto max-w-6xl px-4 py-10">
         <h1 className="font-display text-5xl">My tabs</h1>
-        {isPending ? <div className="mt-8 h-32 rounded-sm border border-border" /> : null}
+        {isPending ? <StageSpinner className="mt-8 h-32 rounded-sm border border-border" /> : null}
         {!isPending && !user ? <div className="mt-8"><NeedAccount line="Sign in to keep charts on this account." /></div> : null}
         {!isPending && user ? (
         <>

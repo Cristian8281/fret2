@@ -6,9 +6,9 @@ import { blankTab } from "@/lib/fretforge/blank";
 import { tabToAscii } from "@/lib/fretforge/ascii";
 import { getBySlug } from "@/lib/fretforge/catalog";
 import { publishVersion } from "@/lib/fretforge/community";
+import { TUNINGS } from "@/lib/fretforge/music";
 import { findTab, saveUserTab } from "@/lib/fretforge/storage";
 import type { NoteTech, SongTab, TabNote } from "@/lib/fretforge/types";
-import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
 
 type WorkshopSearch = { id?: string };
 
@@ -22,47 +22,71 @@ export const Route = createFileRoute("/workshop")({
 const TECHS: NoteTech[] = ["h", "p", "b", "r", "su", "sd", "vib", "pm", "nh", "t", "x"];
 
 function WorkshopPage() {
-  const { user, isPending } = useAccount();
   const { id } = Route.useSearch();
   const navigate = useNavigate();
-  const seeded = (id ? getBySlug(id) : undefined) ?? blankTab();
-  const [tab, setTab] = useState<SongTab>(seeded);
-
-  useEffect(() => {
-    if (!id) return;
-    const found = findTab(id);
-    if (found) setTab(found);
-  }, [id]);
+  const [tab, setTab] = useState<SongTab>(() => (id ? getBySlug(id) : undefined) ?? blankTab());
   const [col, setCol] = useState(0);
   const [stringIdx, setStringIdx] = useState(0);
   const [tech, setTech] = useState<NoteTech[]>([]);
   const [saved, setSaved] = useState("");
 
+  useEffect(() => {
+    if (!id) return;
+    const found = findTab(id) ?? getBySlug(id);
+    if (found) {
+      setTab(found);
+      setCol(0);
+    }
+  }, [id]);
+
   const cols = tab.tracks[0]?.sections[0]?.cols ?? [];
 
   function updateCols(next: typeof cols) {
     setTab((prev) => {
-      const tracks = prev.tracks.map((tr, i) =>
-        i === 0
-          ? { ...tr, sections: [{ ...tr.sections[0]!, name: tr.sections[0]?.name ?? "Section A", cols: next }] }
-          : tr,
-      );
+      const sectionName = prev.tracks[0]?.sections[0]?.name ?? "Section A";
+      const tracks = prev.tracks.length
+        ? prev.tracks.map((tr, i) =>
+            i === 0 ? { ...tr, sections: [{ ...tr.sections[0], name: sectionName, cols: next }] } : tr,
+          )
+        : [
+            {
+              id: "gtr",
+              name: "Guitar",
+              instrument: "guitar6" as const,
+              sections: [{ name: sectionName, cols: next }],
+            },
+          ];
       return { ...prev, tracks };
     });
   }
 
+  function ensureCols() {
+    if (cols.length) return cols;
+    const next = Array.from({ length: 8 }, () => ({ d: 4, n: [] as TabNote[] }));
+    updateCols(next);
+    return next;
+  }
+
   function placeNote(fret: number) {
-    const next = cols.map((c, i) => {
-      if (i !== col) return c;
+    const base = ensureCols();
+    const target = Math.min(col, Math.max(0, base.length - 1));
+    const next = base.map((c, i) => {
+      if (i !== target) return c;
       const others = c.n.filter((n) => n.s !== stringIdx);
-      const note: TabNote = { s: stringIdx, f: fret, t: tech.length ? tech : undefined };
+      const note: TabNote = { s: stringIdx, f: fret, t: tech.length ? [...tech] : undefined };
       return { ...c, n: [...others, note] };
     });
+    updateCols(next);
+    setCol(target);
+  }
+
+  function clearNote() {
+    const next = cols.map((c, i) => (i === col ? { ...c, n: c.n.filter((n) => n.s !== stringIdx) } : c));
     updateCols(next);
   }
 
   function addMeasure() {
-    updateCols([...cols, ...Array.from({ length: 4 }, () => ({ d: 4, n: [] }))]);
+    updateCols([...ensureCols(), ...Array.from({ length: 4 }, () => ({ d: 4, n: [] as TabNote[] }))]);
   }
 
   function exportAscii() {
@@ -76,15 +100,13 @@ function WorkshopPage() {
   }
 
   const frets = useMemo(() => Array.from({ length: 13 }, (_, i) => i), []);
+  const tuningKey =
+    Object.keys(TUNINGS).find((k) => TUNINGS[k]!.join() === tab.tuning.join()) ?? "Standard";
 
   return (
     <AppShell>
       <div className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="font-display text-4xl">Editor</h1>
-        {isPending ? <div className="mt-6 h-40 rounded-sm border border-border" /> : null}
-        {!isPending && !user ? <div className="mt-6"><NeedAccount line="Sign in to write and save a chart." /></div> : null}
-        {!isPending && user ? (
-        <>
         <div className="mt-6 grid gap-3 md:grid-cols-2">
           <label className="text-xs text-subtle">
             Title
@@ -105,14 +127,16 @@ function WorkshopPage() {
           <label className="text-xs text-subtle">
             Tuning
             <select
-              value={Object.keys(TUNINGS).find((k) => TUNINGS[k]!.join() === tab.tuning.join()) ?? "Standard"}
+              value={tuningKey}
               onChange={(e) => setTab({ ...tab, tuning: TUNINGS[e.target.value] ?? tab.tuning })}
               className="mt-1 h-11 w-full rounded-md border border-border bg-surface px-3 text-sm"
             >
               {Object.keys(TUNINGS)
                 .filter((k) => (TUNINGS[k]?.length ?? 0) === 6)
                 .map((k) => (
-                  <option key={k}>{k}</option>
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
                 ))}
             </select>
           </label>
@@ -130,7 +154,7 @@ function WorkshopPage() {
         <div className="mt-6 wood-panel rounded-xl p-4">
           <TabStaff tab={tab} activeCol={col} onColClick={setCol} />
           <p className="mt-3 text-xs text-subtle">
-            Column {col + 1} · String {stringIdx + 1} ({tab.tuning[stringIdx]})
+            Column {col + 1} · String {stringIdx + 1} ({tab.tuning[stringIdx] ?? "—"})
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {tab.tuning.map((name, i) => (
@@ -177,6 +201,9 @@ function WorkshopPage() {
                 {t}
               </button>
             ))}
+            <button type="button" onClick={clearNote} className="h-10 rounded-sm border border-border px-3 text-xs">
+              Clear
+            </button>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={addMeasure} className="h-11 rounded-md border border-border px-4 text-sm">
@@ -212,8 +239,6 @@ function WorkshopPage() {
           </div>
           {saved ? <p className="mt-3 text-sm text-muted">{saved}</p> : null}
         </div>
-        </>
-        ) : null}
       </div>
     </AppShell>
   );
