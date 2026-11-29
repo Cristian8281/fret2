@@ -8,9 +8,8 @@ import { formatTuning } from "@/lib/fretforge/music";
 import { FretMark } from "@/components/fretforge/logo";
 import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
 import { StageSpinner } from "@/components/fretforge/stage-spinner";
-import { generateTabWithAi } from "@/lib/fretforge/generate";
-import { labelFromLink, openFromQuery } from "@/lib/fretforge/open-song";
-import { findTab, loadRecent, saveUserTab } from "@/lib/fretforge/storage";
+import { titleFromMediaLink, openFromQuery } from "@/lib/fretforge/open-song";
+import { findTab, loadRecent } from "@/lib/fretforge/storage";
 import type { SongTab } from "@/lib/fretforge/types";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -38,8 +37,8 @@ function Home() {
   function openQuery(query: string) {
     const text = query.trim();
     if (!text) return;
-    const tab = openFromQuery(text);
-    void navigate({ to: "/tab/$slug", params: { slug: tab.slug } });
+    const opened = openFromQuery(text);
+    void navigate({ to: "/tab/$slug", params: { slug: opened.slug } });
   }
 
   function go(e: React.FormEvent) {
@@ -51,30 +50,11 @@ function Home() {
     e.preventDefault();
     const raw = link.trim();
     if (!raw) return;
-    if (!user) {
-      void navigate({ to: "/login" });
-      return;
-    }
-    setLinkStatus("Listening through the link…");
-    const hint = labelFromLink(raw);
-    try {
-      const ai = await Promise.race([
-        generateTabWithAi({ data: { query: `Song from this link: ${raw}` } }),
-        new Promise<{ ok: false }>((resolve) => {
-          window.setTimeout(() => resolve({ ok: false }), 8000);
-        }),
-      ]);
-      if (ai.ok) {
-        saveUserTab(ai.tab);
-        void navigate({ to: "/tab/$slug", params: { slug: ai.tab.slug } });
-        return;
-      }
-    } catch {
-      /* local cut */
-    }
-    const tab = openFromQuery(hint);
+    setLinkStatus("Reading the title…");
+    const title = await titleFromMediaLink(raw);
     setLinkStatus("");
-    void navigate({ to: "/tab/$slug", params: { slug: tab.slug } });
+    setQ(title);
+    openQuery(title);
   }
 
   return (
@@ -95,7 +75,7 @@ function Home() {
             </button>
           </form>
           <form onSubmit={(e) => void fromLink(e)} className="mt-8 border-t border-white/15 pt-6">
-            <h2 className="text-sm text-white/70">Can't find a tab? Generate it.</h2>
+            <h2 className="text-sm text-white/70">Paste a YouTube or Spotify link</h2>
             <div className="mt-3 flex gap-2">
               <input
                 value={link}
@@ -104,15 +84,13 @@ function Home() {
                 className="h-11 w-full rounded-sm border border-white/25 bg-black px-3 text-sm text-white outline-none placeholder:text-white/35 focus:border-white"
               />
               <button type="submit" className="h-11 shrink-0 rounded-sm border border-white/40 px-4 text-sm text-white">
-                Generate Tab
+                Read title
               </button>
             </div>
-            {linkStatus ? (
-              <div className="mt-3 flex items-center gap-3 text-xs text-white/50">
-                <StageSpinner size="sm" className="!justify-start" />
-                <span>{linkStatus}</span>
-              </div>
-            ) : null}
+            <Link to="/transcribe" className="mt-3 inline-block text-sm text-white/70">
+              Transcribe
+            </Link>
+            {linkStatus ? <p className="mt-2 text-xs text-white/50">{linkStatus}</p> : null}
           </form>
         </div>
       </section>

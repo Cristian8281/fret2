@@ -1,30 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { NoteTech, SongTab } from "./types";
-import { CATALOG, searchCatalog } from "./catalog";
-import { buildArrangement } from "./arrange";
+import { findChecked } from "./excerpts";
 import { slugify } from "./music";
 
-export function resolveSongQuery(query: string): { match?: SongTab; suggestion: SongTab } {
-  const hits = searchCatalog(query);
-  if (hits[0] && query.trim()) {
-    const q = query.toLowerCase();
-    const exact = hits.find(
-      (s) =>
-        s.title.toLowerCase() === q ||
-        `${s.title} ${s.artist}`.toLowerCase() === q ||
-        `${s.title} by ${s.artist}`.toLowerCase() === q ||
-        s.artist.toLowerCase() === q,
-    );
-    const best =
-      exact ||
-      hits.find((s) => q.includes(s.title.toLowerCase()) && q.includes(s.artist.toLowerCase())) ||
-      hits.find((s) => s.title.toLowerCase() === q.split(" by ")[0]?.toLowerCase());
-    if (best && (exact || q.includes(best.title.toLowerCase()))) {
-      return { match: best, suggestion: best };
-    }
-  }
-  const [title, ...rest] = query.split(/[-–—]| by /i).map((s) => s.trim());
-  return { suggestion: buildArrangement(title || query, rest.join(" ").trim()) };
+export function resolveSongQuery(query: string): { match?: SongTab; query: string } {
+  return { match: findChecked(query), query };
 }
 
 type AiNote = { s: number; f: number; t?: string[]; bTo?: number; d?: number };
@@ -33,7 +13,7 @@ export const generateTabWithAi = createServerFn({ method: "POST" })
   .validator((input: { query: string }) => input)
   .handler(async ({ data }) => {
     const apiKey = process.env.XAI_API_KEY;
-    if (!apiKey) return { ok: false as const, error: "AI is not available" };
+    if (!apiKey) return { ok: false as const, error: "XAI_API_KEY is not set" };
 
     const res = await fetch("https://api.x.ai/v1/chat/completions", {
       method: "POST",
@@ -43,15 +23,15 @@ export const generateTabWithAi = createServerFn({ method: "POST" })
       },
       body: JSON.stringify({
         model: "grok-4.5",
-        max_tokens: 3500,
-        temperature: 0.15,
+        max_tokens: 1200,
+        temperature: 0.1,
         messages: [
           {
             role: "system",
             content:
-              "You transcribe well-known guitar parts as compact JSON only. No markdown. Write original educational transcriptions of the recorded parts — do not copy a commercial tab site word-for-word. Be accurate to the record: tuning, capo, key, and the actual riffs. Schema: {title, artist, genre, key, bpm, capo, tuning: string[6], difficulty:1-5, tracks:[{name, notes role rhythm|lead|bass, sections:[{name, notes:[{s:0-5 lowE=0, f:fret, d:duration16ths, t?: h|p|b|r|su|sd|vib|pm|nh|t|x, bTo?:number}]}]}]}. Include Guitar 1 Rhythm, Guitar 2 Lead, and Bass. Required section names: Intro, Verse, Chorus, Bridge, Outro. Each section 16-32 notes.",
+              "You only return JSON for a short original study excerpt of a traditional public-domain melody, never a commercial rock tab. Schema: {title, artist, key, bpm, notes:[{s:0-5,f,d}]}.",
           },
-          { role: "user", content: `Full guitar tab arrangement for: ${data.query}` },
+          { role: "user", content: data.query },
         ],
       }),
     });
@@ -65,67 +45,45 @@ export const generateTabWithAi = createServerFn({ method: "POST" })
       const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1)) as {
         title?: string;
         artist?: string;
-        genre?: string;
         key?: string;
         bpm?: number;
-        capo?: number;
-        tuning?: string[];
-        difficulty?: number;
-        sections?: { name?: string; notes?: AiNote[] }[];
-        tracks?: { name?: string; sections?: { name?: string; notes?: AiNote[] }[] }[];
+        notes?: AiNote[];
       };
-      const slug = slugify(`${parsed.title ?? data.query}-${parsed.artist ?? "tab"}`) || `ai-${Date.now()}`;
-      const toCols = (notes: AiNote[] | undefined) =>
-        (notes ?? []).map((n) => ({
-          d: Math.max(1, n.d ?? 2),
-          n: [
-            {
-              s: Math.min(5, Math.max(0, n.s)),
-              f: Math.max(0, n.f),
-              t: n.t as NoteTech[] | undefined,
-              bTo: n.bTo,
-            },
-          ],
-        }));
-      const aiTracks = parsed.tracks?.length
-        ? parsed.tracks.map((tr, i) => ({
-            id: `ai-${i}`,
-            name: tr.name || `Guitar ${i + 1}`,
-            instrument: (tr.name?.toLowerCase().includes("bass") ? "bass" : "guitar6") as "bass" | "guitar6",
-            sections: (tr.sections ?? []).map((sec, si) => ({
-              name: sec.name || `Section ${si + 1}`,
-              cols: toCols(sec.notes),
-            })),
-          }))
-        : [
-            {
-              id: "gtr",
-              name: "Guitar 1 — Rhythm",
-              instrument: "guitar6" as const,
-              sections: (parsed.sections ?? []).map((sec, i) => ({
-                name: sec.name || `Section ${i + 1}`,
-                cols: toCols(sec.notes),
-              })),
-            },
-          ];
+      const slug = slugify(`${parsed.title ?? data.query}`) || `ai-${Date.now()}`;
       const tab: SongTab = {
         id: `ai-${slug}`,
         slug,
         title: parsed.title || data.query,
-        artist: parsed.artist || "Transcription",
-        genre: parsed.genre || "Generated",
-        difficulty: Math.min(5, Math.max(1, parsed.difficulty ?? 2)) as 1 | 2 | 3 | 4 | 5,
-        tuning: parsed.tuning?.length === 6 ? parsed.tuning : ["E2", "A2", "D3", "G3", "B3", "E4"],
-        capo: parsed.capo ?? 0,
+        artist: parsed.artist || "Study excerpt",
+        genre: "Study",
+        difficulty: 2,
+        tuning: ["E2", "A2", "D3", "G3", "B3", "E4"],
+        capo: 0,
         key: parsed.key || "E minor",
-        bpm: parsed.bpm || 100,
+        bpm: parsed.bpm || 90,
         timeSig: [4, 4],
-        techniques: ["h", "p", "b", "pm"],
+        techniques: [],
         rating: 0,
         votes: 0,
-        source: "generated",
+        source: "user",
+        excerpt: true,
         comments: [],
-        tracks: aiTracks,
+        tracks: [
+          {
+            id: "gtr",
+            name: "Guitar",
+            instrument: "guitar6",
+            sections: [
+              {
+                name: "Excerpt",
+                cols: (parsed.notes ?? []).map((n) => ({
+                  d: Math.max(1, n.d ?? 2),
+                  n: [{ s: Math.min(5, Math.max(0, n.s)), f: Math.max(0, n.f), t: n.t as NoteTech[] | undefined, bTo: n.bTo }],
+                })),
+              },
+            ],
+          },
+        ],
       };
       if (!tab.tracks[0]?.sections[0]?.cols.length) return { ok: false as const, error: "Empty tab" };
       return { ok: true as const, tab };
@@ -133,5 +91,3 @@ export const generateTabWithAi = createServerFn({ method: "POST" })
       return { ok: false as const, error: "Could not parse tab" };
     }
   });
-
-export { CATALOG };

@@ -89,6 +89,21 @@ export function noteFromFreq(freq: number): { name: string; octave: number; cent
   return { name, octave, cents };
 }
 
+export function nearestString(freq: number, tuning: string[]): { name: string; octave: number; cents: number; stringIndex: number } {
+  let best = 0;
+  let bestCents = 9999;
+  tuning.forEach((open, i) => {
+    const cents = 1200 * Math.log2(freq / noteFreq(open));
+    if (Math.abs(cents) < Math.abs(bestCents)) {
+      best = i;
+      bestCents = cents;
+    }
+  });
+  const open = tuning[best] ?? "E2";
+  const m = open.match(/^([A-G]#?)(-?\d+)$/);
+  return { name: m?.[1] ?? "E", octave: Number(m?.[2] ?? 2), cents: bestCents, stringIndex: best };
+}
+
 export function formatTuning(tuning: string[]): string {
   return tuning.map((n) => n.replace(/\d+$/, "")).join(" ");
 }

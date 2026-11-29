@@ -8,6 +8,8 @@ import { useTheme } from "./theme";
 
 const NAV = [
   { to: "/workshop", label: "Workshop" },
+  { to: "/transcribe", label: "Transcribe" },
+  { to: "/video", label: "Video" },
   { to: "/tuner", label: "Tuner" },
   { to: "/tone", label: "Tone" },
   { to: "/marks", label: "Marks" },
@@ -33,7 +35,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               className="inline-flex size-10 items-center justify-start text-fg"
               aria-label="Back"
-              onClick={() => router.history.back()}
+              onClick={() => {
+                if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
+                else void router.navigate({ to: "/" });
+              }}
             >
               <ArrowLeft className="size-5" />
             </button>

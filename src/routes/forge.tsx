@@ -21,8 +21,8 @@ function ForgeRedirect() {
       void navigate({ to: "/", replace: true });
       return;
     }
-    const tab = openFromQuery(text);
-    void navigate({ to: "/tab/$slug", params: { slug: tab.slug }, replace: true });
+    const opened = openFromQuery(text);
+    void navigate({ to: "/tab/$slug", params: { slug: opened.slug }, replace: true });
   }, [q, navigate]);
   return (
     <div className="flex min-h-dvh items-center justify-center bg-black text-white">

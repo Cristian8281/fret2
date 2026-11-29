@@ -3,13 +3,13 @@ import { Pause, Play, Star } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
 import { TabStaff } from "@/components/fretforge/tab-staff";
+import { MissingChart } from "@/components/fretforge/missing-chart";
 import { TabPlayerEngine } from "@/lib/fretforge/audio";
 import { tabToAscii } from "@/lib/fretforge/ascii";
 import { getBySlug } from "@/lib/fretforge/catalog";
 import { findTab, loadFavorites, pushRecent, saveUserTab, toggleFavorite } from "@/lib/fretforge/storage";
 import { formatTuning, TECH_LEGEND } from "@/lib/fretforge/music";
-import { expandShortTab, buildArrangement, hasKnownArrangement } from "@/lib/fretforge/arrange";
-import { getVersion, rateVersion, versionsFor, type TabVersion } from "@/lib/fretforge/community";
+import { getVersion, voteVersion, versionsFor, type TabVersion } from "@/lib/fretforge/community";
 import { useAccount } from "@/components/fretforge/need-account";
 import { toneForSong } from "@/lib/fretforge/tones";
 import { LISTEN_PLACES, sourceLinks } from "@/lib/fretforge/sources";
@@ -44,25 +44,17 @@ function TabPage() {
   const [wiki, setWiki] = useState<TabVersion[]>([]);
 
   useEffect(() => {
-    const found = findTab(slug) ?? catalogHit;
-    const hint = `${found?.title ?? ""} ${found?.artist ?? ""} ${slug}`;
+    const checked = catalogHit ?? getBySlug(slug);
+    const stored = findTab(slug);
     const picked = v ? getVersion(v)?.tab : undefined;
-    const raw =
-      picked ??
-      (hasKnownArrangement(hint)
-        ? buildArrangement(found?.title || slug.replace(/-/g, " "), found?.artist || "")
-        : found);
-    const next = raw ? expandShortTab(raw) : raw;
+    const next = picked ?? checked ?? (stored?.source === "user" ? stored : undefined) ?? stored;
     setTab(next);
-    if (next) setWiki(versionsFor(next.title, next.artist));
     if (next) {
+      setWiki(versionsFor(next.title, next.artist));
       setTempo(next.bpm);
-      if (found) {
-        setFav(loadFavorites().includes(found.id));
-        pushRecent(found.id);
-      }
+      setFav(loadFavorites().includes(next.id));
+      if (next.source !== "generated") pushRecent(next.id);
     }
-    if (!found && !picked) return;
     const e = engine.current;
     e.onTick = (head) => setCol(head.colIndex);
     return () => e.stop();
@@ -73,13 +65,7 @@ function TabPage() {
   if (!tab) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-          <h1 className="font-display text-4xl">Tab not found</h1>
-          <p className="mt-3 text-muted">Nothing under that name.</p>
-          <Link to="/" className="mt-6 inline-block text-amber">
-            Back home
-          </Link>
-        </div>
+        <MissingChart query={slug.replace(/-/g, " ")} />
       </AppShell>
     );
   }
@@ -107,6 +93,17 @@ function TabPage() {
             <p className="text-xs text-amber">{tab.genre}</p>
             <h1 className="mt-1 font-display text-4xl md:text-5xl">{tab.title}</h1>
             <p className="text-muted">{tab.artist}</p>
+            {tab.attribution ? <p className="mt-2 text-xs text-subtle">{tab.attribution}</p> : null}
+            {tab.excerpt ? <p className="mt-1 text-xs text-subtle">Checked excerpt. Not a full song.</p> : null}
+            <p className="mt-2 text-xs text-subtle">
+              <a href={links.ultimateGuitar} target="_blank" rel="noreferrer" className="text-fg">
+                Ultimate Guitar
+              </a>
+              {" · "}
+              <a href={links.songsterr} target="_blank" rel="noreferrer" className="text-fg">
+                Songsterr
+              </a>
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <div className="relative">
@@ -169,6 +166,22 @@ function TabPage() {
 
         <ToneStrip title={tab.title} artist={tab.artist} genre={tab.genre} />
 
+        <section className="mt-4 rounded-sm border border-border px-3 py-3">
+          <h2 className="font-display text-sm uppercase">Best tabs elsewhere</h2>
+          <p className="mt-1 text-xs text-subtle">Links only. No tab body is stored.</p>
+          <div className="mt-2 flex flex-wrap gap-3 text-sm">
+            <a href={links.ultimateGuitar} target="_blank" rel="noreferrer" className="text-fg">
+              Ultimate Guitar
+            </a>
+            <span className="text-subtle">Not fetched. robots.txt disallows search.php.</span>
+          </div>
+          <div className="mt-1">
+            <a href={links.songsterr} target="_blank" rel="noreferrer" className="text-sm text-fg">
+              Songsterr
+            </a>
+          </div>
+        </section>
+
         <section className="mt-4 max-w-xl rounded-sm border border-border bg-bg text-xs">
           <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
             <h2 className="font-display text-sm uppercase tracking-wide">Charts</h2>
@@ -181,29 +194,21 @@ function TabPage() {
               <div key={ver.id} className="flex items-center gap-2 border-b border-border px-3 py-1.5 last:border-b-0">
                 <div className="w-7 shrink-0 font-mono text-[10px] text-subtle">{i === 0 ? "Top" : i + 1}</div>
                 <div className="min-w-0 flex-1 truncate text-fg">{ver.author}</div>
-                <div className="flex items-center gap-px">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-label={`${n} stars`}
-                      className="p-0"
-                      onClick={() =>
-                        setWiki(
-                          rateVersion(ver.id, n)
-                            .filter((x) => x.songKey === ver.songKey)
-                            .sort((a, b) => b.rating - a.rating || b.ratings - a.ratings),
-                        )
-                      }
-                    >
-                      <Star
-                        className="size-3"
-                        fill={n <= Math.round(ver.rating) ? "var(--ff-amber)" : "none"}
-                        color="var(--ff-amber)"
-                      />
-                    </button>
-                  ))}
-                  <span className="ml-1 font-mono text-[10px] text-subtle">{ver.rating.toFixed(1)}</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] text-subtle">{ver.votes} votes</span>
+                  <button
+                    type="button"
+                    className="rounded-sm border border-border px-2 py-1 text-[10px]"
+                    onClick={() =>
+                      setWiki(
+                        voteVersion(ver.id)
+                          .filter((x) => x.songKey === ver.songKey)
+                          .sort((a, b) => b.votes - a.votes || b.rating - a.rating),
+                      )
+                    }
+                  >
+                    Vote
+                  </button>
                 </div>
                 <Link
                   to="/tab/$slug"

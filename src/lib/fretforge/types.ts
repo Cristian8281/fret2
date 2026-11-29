@@ -72,6 +72,8 @@ export type SongTab = {
   excerpt?: boolean;
   tracks: TabTrack[];
   comments: TabComment[];
+  license?: string;
+  attribution?: string;
 };
 
 export type ChordShape = {

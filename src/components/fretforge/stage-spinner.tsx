@@ -1,11 +1,12 @@
-import { useState } from "react";
 import { Guitar, Mic } from "lucide-react";
 
 const KINDS = ["electric", "mic", "acoustic"] as const;
 type Kind = (typeof KINDS)[number];
 
-function pick(): Kind {
-  return KINDS[Math.floor(Math.random() * KINDS.length)]!;
+function pick(seed = "fret2"): Kind {
+  let h = 0;
+  for (const ch of seed) h = (h + ch.charCodeAt(0)) % KINDS.length;
+  return KINDS[h]!;
 }
 
 function ElectricGuitar({ className }: { className?: string }) {
@@ -30,7 +31,7 @@ function ElectricGuitar({ className }: { className?: string }) {
 }
 
 export function StageSpinner({ className = "", size = "md" }: { className?: string; size?: "sm" | "md" | "lg" }) {
-  const [kind] = useState<Kind>(pick);
+  const kind = pick("fret2");
   const box = size === "sm" ? "size-7" : size === "lg" ? "size-16" : "size-12";
   const iconClass = `${box} text-fg`;
 

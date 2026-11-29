@@ -27,8 +27,13 @@ function WorkshopPage() {
   const [tab, setTab] = useState<SongTab>(() => (id ? getBySlug(id) : undefined) ?? blankTab());
   const [col, setCol] = useState(0);
   const [stringIdx, setStringIdx] = useState(0);
+  const [sectionIdx, setSectionIdx] = useState(0);
   const [tech, setTech] = useState<NoteTech[]>([]);
   const [saved, setSaved] = useState("");
+  const [author, setAuthor] = useState("");
+  const [note, setNote] = useState("");
+  const [license, setLicense] = useState("my chart");
+  const [kind, setKind] = useState<"chart" | "edit">("chart");
 
   useEffect(() => {
     if (!id) return;
@@ -36,27 +41,27 @@ function WorkshopPage() {
     if (found) {
       setTab(found);
       setCol(0);
+      setSectionIdx(0);
     }
   }, [id]);
 
-  const cols = tab.tracks[0]?.sections[0]?.cols ?? [];
+  const sections = tab.tracks[0]?.sections ?? [];
+  const cols = sections[sectionIdx]?.cols ?? sections[0]?.cols ?? [];
+  const viewTab: SongTab = {
+    ...tab,
+    tracks: tab.tracks.map((tr, i) =>
+      i === 0 ? { ...tr, sections: [tr.sections[sectionIdx] ?? tr.sections[0] ?? { name: "Section A", cols }] } : tr,
+    ),
+  };
 
   function updateCols(next: typeof cols) {
     setTab((prev) => {
-      const sectionName = prev.tracks[0]?.sections[0]?.name ?? "Section A";
-      const tracks = prev.tracks.length
-        ? prev.tracks.map((tr, i) =>
-            i === 0 ? { ...tr, sections: [{ ...tr.sections[0], name: sectionName, cols: next }] } : tr,
-          )
-        : [
-            {
-              id: "gtr",
-              name: "Guitar",
-              instrument: "guitar6" as const,
-              sections: [{ name: sectionName, cols: next }],
-            },
-          ];
-      return { ...prev, tracks };
+      const tracks = prev.tracks.map((tr, i) => {
+        if (i !== 0) return tr;
+        const nextSections = tr.sections.map((sec, si) => (si === sectionIdx ? { ...sec, cols: next } : sec));
+        return { ...tr, sections: nextSections.length ? nextSections : [{ name: "Section A", cols: next }] };
+      });
+      return { ...prev, tracks: tracks.length ? tracks : prev.tracks };
     });
   }
 
@@ -152,7 +157,24 @@ function WorkshopPage() {
         </div>
 
         <div className="mt-6 wood-panel rounded-xl p-4">
-          <TabStaff tab={tab} activeCol={col} onColClick={setCol} />
+          {sections.length > 1 ? (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {sections.map((sec, i) => (
+                <button
+                  key={sec.name + i}
+                  type="button"
+                  onClick={() => {
+                    setSectionIdx(i);
+                    setCol(0);
+                  }}
+                  className={i === sectionIdx ? "h-9 rounded-sm bg-amber px-3 text-xs text-bg" : "h-9 rounded-sm border border-border px-3 text-xs"}
+                >
+                  {sec.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <TabStaff tab={viewTab} activeCol={col} onColClick={setCol} />
           <p className="mt-3 text-xs text-subtle">
             Column {col + 1} · String {stringIdx + 1} ({tab.tuning[stringIdx] ?? "—"})
           </p>
@@ -222,21 +244,34 @@ function WorkshopPage() {
             <button type="button" onClick={exportAscii} className="h-11 rounded-md border border-border px-4 text-sm">
               Export ASCII
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                const author = window.prompt("Your name on this chart") ?? "";
-                const note = window.prompt("What did you change?") ?? "";
-                const ver = publishVersion(tab, author, note);
-                saveUserTab(tab);
-                setSaved("Published to Collab.");
-                void navigate({ to: "/tab/$slug", params: { slug: ver.tab.slug || ver.songKey }, search: { v: ver.id } });
-              }}
-              className="h-11 rounded-md border border-amber px-4 text-sm text-amber"
-            >
+          </div>
+          <form
+            className="mt-4 grid gap-2 sm:grid-cols-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const ver = publishVersion(tab, author, `${kind === "edit" ? "Edit: " : "Chart: "}${note}`, license);
+              saveUserTab(tab);
+              setSaved("Published to Collab.");
+              void navigate({ to: "/tab/$slug", params: { slug: ver.tab.slug || ver.songKey }, search: { v: ver.id } });
+            }}
+          >
+            <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" className="h-11 rounded-md border border-border bg-surface px-3 text-sm" />
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed" className="h-11 rounded-md border border-border bg-surface px-3 text-sm" />
+            <select value={license} onChange={(e) => setLicense(e.target.value)} className="h-11 rounded-md border border-border bg-surface px-3 text-sm">
+              <option value="my chart">My chart</option>
+              <option value="CC BY 4.0">CC BY</option>
+              <option value="CC BY-SA 4.0">CC BY-SA</option>
+              <option value="CC0">CC0</option>
+              <option value="public domain">Public domain</option>
+            </select>
+            <select value={kind} onChange={(e) => setKind(e.target.value as "chart" | "edit")} className="h-11 rounded-md border border-border bg-surface px-3 text-sm">
+              <option value="chart">Publish a chart</option>
+              <option value="edit">Suggest an edit</option>
+            </select>
+            <button type="submit" className="h-11 rounded-md border border-amber px-4 text-sm text-amber sm:col-span-2">
               Publish
             </button>
-          </div>
+          </form>
           {saved ? <p className="mt-3 text-sm text-muted">{saved}</p> : null}
         </div>
       </div>

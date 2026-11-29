@@ -4,6 +4,25 @@ const STRINGS = ["E", "A", "D", "G", "B", "e"] as const;
 const VIEW_W = 360;
 const VIEW_H = 220;
 
+const LOGO = { x: 128, y: 72, w: 104, h: 28 };
+
+function behindLogo(x: number, y: number) {
+  return x >= LOGO.x && x <= LOGO.x + LOGO.w && y >= LOGO.y && y <= LOGO.y + LOGO.h;
+}
+
+function keepOut(x: number, y: number) {
+  if (!behindLogo(x, y)) return { x, y };
+  const left = x - LOGO.x;
+  const right = LOGO.x + LOGO.w - x;
+  const top = y - LOGO.y;
+  const bottom = LOGO.y + LOGO.h - y;
+  const edge = Math.min(left, right, top, bottom);
+  if (edge === left) return { x: LOGO.x - 2, y };
+  if (edge === right) return { x: LOGO.x + LOGO.w + 2, y };
+  if (edge === top) return { x, y: LOGO.y - 2 };
+  return { x, y: LOGO.y + LOGO.h + 2 };
+}
+
 function push(x: number, y: number, mx: number | null, my: number | null, strength = 36, radius = 64) {
   if (mx == null || my == null) return { x, y };
   const dx = x - mx;
@@ -73,7 +92,9 @@ export function FretMark({ className }: { className?: string }) {
         );
       })}
       {dashes.map((dot) => {
-        const p = push(dot.x, dot.y, mouse?.x ?? null, mouse?.y ?? null, 30, 58);
+        if (behindLogo(dot.x, dot.y)) return null;
+        const raw = push(dot.x, dot.y, mouse?.x ?? null, mouse?.y ?? null, 30, 58);
+        const p = keepOut(raw.x, raw.y);
         return <rect key={dot.id} x={p.x} y={p.y - 0.7} width="6" height="1.4" fill="#fff" />;
       })}
       <rect x="128" y="72" width="104" height="28" fill="#000" />

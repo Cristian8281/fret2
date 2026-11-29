@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
 import { deleteUserTab, loadFavorites, loadRecent, loadUserTabs } from "@/lib/fretforge/storage";
 import { CATALOG } from "@/lib/fretforge/catalog";
+import type { SongTab } from "@/lib/fretforge/types";
 import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
 import { StageSpinner } from "@/components/fretforge/stage-spinner";
 
@@ -11,9 +12,14 @@ export const Route = createFileRoute("/my")({ component: MyPage });
 function MyPage() {
   const { user, isPending } = useAccount();
   const [tick, setTick] = useState(0);
-  const favs = useMemo(() => loadFavorites(), [tick]);
-  const recent = useMemo(() => loadRecent(), [tick]);
-  const mine = useMemo(() => loadUserTabs(), [tick]);
+  const [ready, setReady] = useState(false);
+  const favs = useMemo(() => (ready ? loadFavorites() : []), [tick, ready]);
+  const recent = useMemo(() => (ready ? loadRecent() : []), [tick, ready]);
+  const mine = useMemo(() => (ready ? loadUserTabs() : []), [tick, ready]);
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
 
   function resolve(id: string): SongTab | undefined {
     return mine.find((t) => t.id === id) || CATALOG.find((t) => t.id === id);

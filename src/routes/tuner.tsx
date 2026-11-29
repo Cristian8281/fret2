@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
 import { TunerMeter, TUNER_FACES, type TunerFace } from "@/components/fretforge/tuner-faces";
 import { TabPlayerEngine, toneBurst } from "@/lib/fretforge/audio";
-import { noteFromFreq, TUNINGS, noteFreq } from "@/lib/fretforge/music";
+import { noteFromFreq, nearestString, TUNINGS, noteFreq } from "@/lib/fretforge/music";
 import { detectPitch } from "@/lib/fretforge/pitch";
 import { isFaceFree, loadPlan } from "@/lib/fretforge/plan";
 
@@ -93,8 +93,12 @@ function TunerPage() {
     };
   }, [metroOn, bpm]);
 
-  const reading = hz ? noteFromFreq(hz) : null;
   const strings = TUNINGS[tuningName] ?? TUNINGS.Standard!;
+  const reading = hz
+    ? chromatic
+      ? noteFromFreq(hz)
+      : nearestString(hz, strings)
+    : null;
   const inTune = reading !== null && Math.abs(reading.cents) < 8;
 
   return (

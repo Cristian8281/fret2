@@ -9,9 +9,11 @@ export type TabVersion = {
   artist: string;
   author: string;
   note: string;
+  license: string;
   publishedAt: string;
   rating: number;
   ratings: number;
+  votes: number;
   tab: SongTab;
 };
 
@@ -49,9 +51,11 @@ function seed(): TabVersion[] {
       artist: smoke.artist,
       author: "Catalog",
       note: "Main riff, stacked fourths.",
+      license: "study excerpt",
       publishedAt: "2025-04-14",
       rating: 4.8,
       ratings: 24,
+      votes: 24,
       tab: smoke,
     });
     out.push({
@@ -61,9 +65,11 @@ function seed(): TabVersion[] {
       artist: smoke.artist,
       author: "RiffRat",
       note: "Same riff up an octave for a brighter cut.",
+      license: "study excerpt",
       publishedAt: "2026-01-09",
       rating: 4.1,
       ratings: 11,
+      votes: 11,
       tab: {
         ...smoke,
         id: "wiki-smoke-octaves",
@@ -88,9 +94,11 @@ function seed(): TabVersion[] {
       artist: seven.artist,
       author: "Catalog",
       note: "Single-note octave riff on the A string.",
+      license: "study excerpt",
       publishedAt: "2025-06-02",
       rating: 4.7,
       ratings: 31,
+      votes: 31,
       tab: seven,
     });
   }
@@ -101,8 +109,10 @@ export function loadWiki(): TabVersion[] {
   const stored = read<Array<TabVersion & { votes?: number }>>(KEY, []);
   const list = (stored.length ? stored : seed()).map((v) => ({
     ...v,
+    license: v.license ?? "my chart",
     rating: typeof v.rating === "number" ? v.rating : 4,
     ratings: typeof v.ratings === "number" ? v.ratings : v.votes ?? 0,
+    votes: typeof v.votes === "number" ? v.votes : v.ratings ?? 0,
   }));
   write(KEY, list);
   return list;
@@ -116,20 +126,20 @@ export function versionsFor(title: string, artist: string): TabVersion[] {
   const key = songKey(title, artist);
   return loadWiki()
     .filter((v) => v.songKey === key || v.tab.slug === key)
-    .sort((a, b) => b.rating - a.rating || b.ratings - a.ratings);
+    .sort((a, b) => b.votes - a.votes || b.rating - a.rating);
 }
 
 export function versionsBySlug(slug: string): TabVersion[] {
   return loadWiki()
     .filter((v) => v.tab.slug === slug || v.songKey === slug || v.id === slug)
-    .sort((a, b) => b.rating - a.rating || b.ratings - a.ratings);
+    .sort((a, b) => b.votes - a.votes || b.rating - a.rating);
 }
 
 export function getVersion(id: string): TabVersion | undefined {
   return loadWiki().find((v) => v.id === id);
 }
 
-export function publishVersion(tab: SongTab, author: string, note: string): TabVersion {
+export function publishVersion(tab: SongTab, author: string, note: string, license = "my chart"): TabVersion {
   const version: TabVersion = {
     id: `wiki-${Date.now()}`,
     songKey: songKey(tab.title, tab.artist),
@@ -137,13 +147,25 @@ export function publishVersion(tab: SongTab, author: string, note: string): TabV
     artist: tab.artist,
     author: author.trim() || "Anonymous",
     note: note.trim() || "Community edit",
+    license,
     publishedAt: new Date().toISOString().slice(0, 10),
     rating: 0,
     ratings: 0,
-    tab: { ...tab, id: `wiki-${Date.now()}`, source: "user" },
+    votes: 0,
+    tab: { ...tab, id: `wiki-${Date.now()}`, source: "user", license },
   };
   saveWiki([version, ...loadWiki().filter((v) => v.id !== version.id)]);
   return version;
+}
+
+export function voteVersion(id: string): TabVersion[] {
+  const mine = read<Record<string, number>>(RATE_KEY + "-votes", {});
+  if (mine[id]) return loadWiki();
+  const next = loadWiki().map((v) => (v.id === id ? { ...v, votes: (v.votes ?? 0) + 1 } : v));
+  mine[id] = 1;
+  write(RATE_KEY + "-votes", mine);
+  saveWiki(next);
+  return next;
 }
 
 export function rateVersion(id: string, stars: number): TabVersion[] {

@@ -17,8 +17,10 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MarksRouteImport } from './routes/marks'
 import { Route as MyRouteImport } from './routes/my'
 import { Route as ToneRouteImport } from './routes/tone'
+import { Route as TranscribeRouteImport } from './routes/transcribe'
 import { Route as TunerRouteImport } from './routes/tuner'
 import { Route as UpgradeRouteImport } from './routes/upgrade'
+import { Route as VideoRouteImport } from './routes/video'
 import { Route as WorkshopRouteImport } from './routes/workshop'
 import { Route as TabSlugRouteImport } from './routes/tab.$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -63,6 +65,11 @@ const ToneRoute = ToneRouteImport.update({
   path: '/tone',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TranscribeRoute = TranscribeRouteImport.update({
+  id: '/transcribe',
+  path: '/transcribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TunerRoute = TunerRouteImport.update({
   id: '/tuner',
   path: '/tuner',
@@ -71,6 +78,11 @@ const TunerRoute = TunerRouteImport.update({
 const UpgradeRoute = UpgradeRouteImport.update({
   id: '/upgrade',
   path: '/upgrade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideoRoute = VideoRouteImport.update({
+  id: '/video',
+  path: '/video',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkshopRoute = WorkshopRouteImport.update({
@@ -98,8 +110,10 @@ export interface FileRoutesByFullPath {
   '/marks': typeof MarksRoute
   '/my': typeof MyRoute
   '/tone': typeof ToneRoute
+  '/transcribe': typeof TranscribeRoute
   '/tuner': typeof TunerRoute
   '/upgrade': typeof UpgradeRoute
+  '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
   '/tab/$slug': typeof TabSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -113,8 +127,10 @@ export interface FileRoutesByTo {
   '/marks': typeof MarksRoute
   '/my': typeof MyRoute
   '/tone': typeof ToneRoute
+  '/transcribe': typeof TranscribeRoute
   '/tuner': typeof TunerRoute
   '/upgrade': typeof UpgradeRoute
+  '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
   '/tab/$slug': typeof TabSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -129,8 +145,10 @@ export interface FileRoutesById {
   '/marks': typeof MarksRoute
   '/my': typeof MyRoute
   '/tone': typeof ToneRoute
+  '/transcribe': typeof TranscribeRoute
   '/tuner': typeof TunerRoute
   '/upgrade': typeof UpgradeRoute
+  '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
   '/tab/$slug': typeof TabSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -146,8 +164,10 @@ export interface FileRouteTypes {
     | '/marks'
     | '/my'
     | '/tone'
+    | '/transcribe'
     | '/tuner'
     | '/upgrade'
+    | '/video'
     | '/workshop'
     | '/tab/$slug'
     | '/api/auth/$'
@@ -161,8 +181,10 @@ export interface FileRouteTypes {
     | '/marks'
     | '/my'
     | '/tone'
+    | '/transcribe'
     | '/tuner'
     | '/upgrade'
+    | '/video'
     | '/workshop'
     | '/tab/$slug'
     | '/api/auth/$'
@@ -176,8 +198,10 @@ export interface FileRouteTypes {
     | '/marks'
     | '/my'
     | '/tone'
+    | '/transcribe'
     | '/tuner'
     | '/upgrade'
+    | '/video'
     | '/workshop'
     | '/tab/$slug'
     | '/api/auth/$'
@@ -192,8 +216,10 @@ export interface RootRouteChildren {
   MarksRoute: typeof MarksRoute
   MyRoute: typeof MyRoute
   ToneRoute: typeof ToneRoute
+  TranscribeRoute: typeof TranscribeRoute
   TunerRoute: typeof TunerRoute
   UpgradeRoute: typeof UpgradeRoute
+  VideoRoute: typeof VideoRoute
   WorkshopRoute: typeof WorkshopRoute
   TabSlugRoute: typeof TabSlugRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -257,6 +283,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/transcribe': {
+      id: '/transcribe'
+      path: '/transcribe'
+      fullPath: '/transcribe'
+      preLoaderRoute: typeof TranscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tuner': {
       id: '/tuner'
       path: '/tuner'
@@ -269,6 +302,13 @@ declare module '@tanstack/react-router' {
       path: '/upgrade'
       fullPath: '/upgrade'
       preLoaderRoute: typeof UpgradeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/video': {
+      id: '/video'
+      path: '/video'
+      fullPath: '/video'
+      preLoaderRoute: typeof VideoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/workshop': {
@@ -304,8 +344,10 @@ const rootRouteChildren: RootRouteChildren = {
   MarksRoute: MarksRoute,
   MyRoute: MyRoute,
   ToneRoute: ToneRoute,
+  TranscribeRoute: TranscribeRoute,
   TunerRoute: TunerRoute,
   UpgradeRoute: UpgradeRoute,
+  VideoRoute: VideoRoute,
   WorkshopRoute: WorkshopRoute,
   TabSlugRoute: TabSlugRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
