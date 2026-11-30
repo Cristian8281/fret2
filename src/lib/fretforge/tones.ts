@@ -111,7 +111,8 @@ export const TONE_PATCHES: TonePatch[] = [
 export function toneForSong(title: string, artist: string, genre: string) {
   const hay = `${title} ${artist} ${genre}`.toLowerCase();
   const pick = (id: string) => TONE_PATCHES.find((p) => p.id === id) ?? TONE_PATCHES[0]!;
-  if (/metal|slipknot|sabbath|sandman/.test(hay)) return pick("tight-high-gain");
+  if (/sabbath|iommi|iron man|paranoid/.test(hay)) return pick("edge-crunch");
+  if (/classic rock|deep purple|led zeppelin|guns n|ac\/dc|aerosmith|rolling stones|smoke on the water/.test(hay)) return pick("edge-crunch");
   if (/fuzz|hendrix|cream/.test(hay)) return pick("fuzz-face");
   if (/funk|prince/.test(hay)) return pick("funk-clean");
   if (/ambient|shoegaze/.test(hay)) return pick("ambient-wash");
@@ -119,7 +120,8 @@ export function toneForSong(title: string, artist: string, genre: string) {
   if (/acoustic|folk/.test(hay)) return pick("edge-of-breakup");
   if (/grunge|nirvana|come as you are/.test(hay)) return pick("fuzz-face");
   if (/seven nation|white stripes/.test(hay)) return pick("edge-of-breakup");
-  if (/smoke|purple|classic rock/.test(hay)) return pick("edge-crunch");
+  if (/slipknot|sandman|metallica|megadeth|pantera/.test(hay)) return pick("tight-high-gain");
   if (/post-hardcore|dance gavin|math/.test(hay)) return pick("tight-high-gain");
+  if (/metal/.test(hay)) return pick("edge-crunch");
   return TONE_PATCHES[0]!;
 }

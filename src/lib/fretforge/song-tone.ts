@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { CHECKED } from "./excerpts.ts";
+import { TONE_BATCH_A_NDJSON } from "./tone-batch-a.ts";
 import type { GuitarTone } from "./types";
 
 export type ToneConfidence = number;
@@ -130,7 +133,7 @@ function row(partial: Omit<SongTone, "type" | "era"> & { era?: ToneEra }): SongT
   return { type: "song_tone", era: partial.era ?? "album", ...partial };
 }
 
-export const SONG_TONES: SongTone[] = [
+const BUILT_IN_TONES: SongTone[] = [
   row({
     song_slug: "everlong",
     part_id: "rhythm",
@@ -331,6 +334,120 @@ export const SONG_TONES: SongTone[] = [
     disagreements: "Which SG played which overdub is not settled. Playback knobs are ours.",
   }),
 ];
+
+const chainRoleSchema = z.enum([
+  "guitar",
+  "wah",
+  "od",
+  "dist",
+  "fuzz",
+  "chorus",
+  "flanger",
+  "delay",
+  "reverb",
+  "comp",
+  "gate",
+  "wireless",
+  "amp",
+  "cab",
+  "mic",
+  "other",
+]);
+
+export const songToneSchema = z.object({
+  type: z.literal("song_tone"),
+  song_slug: z.string().min(1),
+  part_id: z.string().min(1),
+  section_ids: z.array(z.string().min(1)).min(1),
+  era: z.enum(["album", "live", "acoustic", "other"]),
+  tuning_link: z.string().min(1).optional(),
+  rig: z.object({
+    guitar: z.string().optional(),
+    pickup: z.string().optional(),
+    volume: z.string().optional(),
+    amp: z.string().optional(),
+    cab: z.string().optional(),
+    mic: z.string().optional(),
+    chain: z.array(
+      z.object({
+        order: z.number(),
+        role: chainRoleSchema,
+        name: z.string().min(1),
+        on: z.boolean(),
+        settings: z.record(z.string(), z.number()).optional(),
+        settingNotes: z.string().optional(),
+      }),
+    ),
+    notes: z.string().optional(),
+  }),
+  playback: z.object({
+    family: z.enum(["acoustic", "clean", "crunch", "high-gain", "fuzz"]),
+    gain: z.number(),
+    bass: z.number(),
+    mid: z.number(),
+    treble: z.number(),
+    presence: z.number().optional(),
+    tightness: z.number().optional(),
+    compression: z.number().optional(),
+    chorus: z.number().optional(),
+    delay: z.number().optional(),
+    reverb: z.number().optional(),
+    loFi: z.number().optional(),
+    irId: z.string().optional(),
+    namId: z.string().optional(),
+  }),
+  confidence: z.number().min(0).max(1),
+  status: z.enum(["verified", "partly-verified", "needs-review", "contested"]),
+  sources: z.array(
+    z.object({
+      title: z.string().min(1),
+      url: z.url(),
+      published: z.string().optional(),
+      kind: z.enum(["interview", "rig-rundown", "tech-notes", "journalism", "open-capture", "our-setting"]),
+      note: z.string().optional(),
+    }),
+  ),
+  disagreements: z.string().optional(),
+});
+
+export type ToneIngest = {
+  accepted: SongTone[];
+  skipped: Array<{ line: number; slug?: string; message: string }>;
+};
+
+/** Accepts SongTone ndjson. Extra scout fields are ignored. Rows for songs we do not chart are skipped. */
+export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>): ToneIngest {
+  const accepted: SongTone[] = [];
+  const skipped: ToneIngest["skipped"] = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let json: unknown;
+    try {
+      json = JSON.parse(trimmed);
+    } catch {
+      skipped.push({ line: index + 1, message: "Line is not JSON" });
+      return;
+    }
+    const parsed = songToneSchema.safeParse(json);
+    if (!parsed.success) {
+      const slug = json && typeof json === "object" && "song_slug" in json ? String((json as { song_slug?: unknown }).song_slug ?? "") : undefined;
+      skipped.push({ line: index + 1, slug, message: parsed.error.issues.map((issue) => issue.message).join("; ") });
+      return;
+    }
+    if (!knownSlugs.has(parsed.data.song_slug)) {
+      skipped.push({ line: index + 1, slug: parsed.data.song_slug, message: "No chart for this slug" });
+      return;
+    }
+    accepted.push(parsed.data);
+  });
+  return { accepted, skipped };
+}
+
+const catalogSlugs = new Set(CHECKED.map((song) => song.slug));
+export const TONE_BATCH_A = ingestSongToneNdjson(TONE_BATCH_A_NDJSON, catalogSlugs);
+
+export const SONG_TONES: SongTone[] = [...BUILT_IN_TONES, ...TONE_BATCH_A.accepted];
 
 export function songHasResearch(slug: string): boolean {
   return SONG_TONES.some((row) => row.song_slug === slug);
