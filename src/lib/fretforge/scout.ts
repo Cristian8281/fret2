@@ -26,10 +26,23 @@ export const evidenceSchema = z.object({
   end_s: z.number().nonnegative(),
 });
 
+const tabRefSchema = z.preprocess((value) => {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["slug", "id", "key", "ref"]) {
+      const field = record[key];
+      if (typeof field === "string" && field.length > 0) return field;
+    }
+    return JSON.stringify(value);
+  }
+  return value;
+}, z.string().min(1));
+
 export const fingeringFindingSchema = z.object({
   type: z.literal("fingering_finding"),
   song: songRefSchema,
-  tab_ref: z.string().min(1),
+  tab_ref: tabRefSchema,
   section: z.string().min(1),
   bar: z.int().positive(),
   verdict: z.string().min(1),

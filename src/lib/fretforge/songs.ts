@@ -9,9 +9,60 @@ const snaChords = grid("0:7+1:9*6 0:7+1:9*2 0:10+1:12*2 0:7+1:9*2 0:5+1:7*4 0:3+
 const snaHigh = grid("1:7*6 1:7*2 1:10*2 1:7*2 1:5*4 1:3*8 1:2*8");
 const snaSlide = grid("3:4su 3:4 3:7 3:7 3:4 3:2 2:2 2:2 2:0 2:0 1:3 1:3 1:2 1:2 0:2 0:2");
 
-const ever = grid("0:0 0:0 . 2:0+3:0 0:0 . 2:0 . 0:0 0:0 . 2:0+3:0 0:0 . 2:0 .");
-const everChorus = eighths("0:0+2:0+3:0 0:0+2:0+3:0 0:5+2:5+3:4 0:5+2:5+3:4 0:7+2:7+3:7 0:7+2:7+3:7 0:5+2:5+3:4 0:0+2:0+3:0");
-const everLead = eighths("3:7 3:7 3:9 3:7 3:5 3:4 3:2 3:4");
+function eighthHits(shape: string, count: number): TabCol[] {
+  return eighths(Array.from({ length: count }, () => shape).join(" "));
+}
+
+function lowHighBar(low: string, high: string): TabCol[] {
+  return eighths(Array.from({ length: 4 }, () => `${low} ${high}`).join(" "));
+}
+
+const everDmaj7 = lowHighBar("0:0", "0:0+1:9+2:11+3:11");
+const everBsus = lowHighBar("0:9", "0:9+1:9+2:11+3:11");
+const everGsus = lowHighBar("0:5", "0:5+1:5+2:7+3:7");
+const everRiff = [...times(everDmaj7, 2), ...times(everBsus, 2), ...everGsus, ...times(everBsus, 2)];
+
+function everOctave(aFret: number, gFret: number): string {
+  return `0:0+1:${aFret}+3:${gFret}`;
+}
+
+function threeEighths(shape: string): string {
+  return `${shape} ${shape} ${shape}`;
+}
+
+const everClimb = eighths(
+  [
+    threeEighths(everOctave(4, 6)),
+    threeEighths(everOctave(5, 7)),
+    threeEighths(everOctave(7, 9)),
+    threeEighths(everOctave(9, 11)),
+    `${everOctave(10, 12)} ${everOctave(10, 12)}`,
+    `${everOctave(12, 14)} ${everOctave(12, 14)}`,
+  ].join(" "),
+);
+const everA5 = eighthHits("0:7+1:7+2:7+3:9", 8);
+const everPre = [...times([...everClimb, ...everA5], 2), ...everClimb];
+const everB5 = eighthHits("0:9+1:9+2:9+3:11", 8);
+const everG5 = eighthHits("0:5+1:5+2:5+3:7", 8);
+const everD5 = eighthHits("0:0+1:0+2:0+3:2+4:3", 8);
+const everChorus = [...everB5, ...everG5, ...everD5, ...everB5, ...everG5, ...everD5, ...everA5, ...everG5];
+const everFinal = [...everB5, ...everG5, ...everD5, ...everB5, ...everG5, ...everG5, ...everG5, ...everG5];
+const everRing = eighthHits("0:0+1:9+2:11+3:11", 8);
+const everShort = eighths(
+  [threeEighths(everOctave(4, 6)), threeEighths(everOctave(5, 7)), `${everOctave(7, 9)} ${everOctave(7, 9)}`].join(" "),
+);
+
+function staccatoBar(shape: string): TabCol[] {
+  return grid(Array.from({ length: 8 }, () => `${shape} .`).join(" "));
+}
+
+const everHook = [
+  ...times(staccatoBar("1:9+2:11+3:9"), 4),
+  ...staccatoBar("2:7+3:6"),
+  ...times(staccatoBar("1:9+2:11+3:9"), 2),
+];
+const everLight = [...grid("1:9+2:11+3:9*16"), ...grid(".*96")];
+const everSparse = grid("1:9+2:11+3:9 .*15");
 
 const smoke = eighths("2:0+3:0 2:3+3:3 2:5+3:5 . 2:0+3:0 2:3+3:3 2:6+3:6 2:5+3:5 2:0+3:0 2:3+3:3 2:5+3:5 . 2:3+3:3 2:0+3:0 . .");
 const smokeLead = eighths("3:0 3:3 3:5 3:7 3:5 3:3 3:0 3:3 4:3 4:1 3:0 3:3 3:5 3:3 3:0 .");
@@ -142,23 +193,31 @@ export const ROCK: SongTab[] = [
     techniques: [],
     featured: true,
     accuracy: "needs-review",
-    accuracyNote: "Drop D. The intro and verse sit on the open D drone with the sus2 stabs. Chorus, bridge, and lead are a full chart and still need a player's ear.",
-    coverage: "Intro, verse, chorus, quiet bridge, and outro.",
+    accuracyNote:
+      "Drop D, no capo, 158 BPM. Intro and verses use the 7-bar Dmaj7 / Bsus2 / Gsus2 / Bsus2 shapes at the 9th and 5th frets over a low-D drone, with alternating low and high 8th-note downstrokes. The pre-chorus walks octaves up from the 4th fret. Chorus voicings (B5, G5, open D5, A5) are contested. How many times each section repeats on the album was not click-counted, so every section stays needs-review. Rhythm Guitar stays clean for the lo-fi opening and the quiet bridge; Lead Guitar is the distorted double, because one track has one tone.",
+    coverage:
+      "Full album estimate: intro, verse, pre-chorus, chorus, second verse, pre-chorus, chorus, quiet bridge and rebuild, final chorus, and an outro that rings on Dmaj7.",
     attribution: "Original fret² transcription of the recording.",
     ownership: "Transcription written for fret²",
     tracks: [
       guitar({
         id: "rhythm",
         name: "Rhythm Guitar",
-        tone: "distorted",
+        tone: "clean",
         tuning: DROP_D,
         accuracy: "needs-review",
+        accuracyNote: "Clean or lo-fi for the opening and the quiet bridge. Chorus shapes are written here too; the high-gain double is the lead track.",
         sections: [
-          section("Intro", times(ever, 16), "verified"),
-          section("Verse", times(ever, 16), "verified"),
-          section("Chorus", times(everChorus, 16), "needs-review"),
-          section("Bridge", times(ever, 16), "needs-review"),
-          section("Outro", times(everChorus, 16), "needs-review"),
+          section("Intro", times(everRiff, 4), "needs-review"),
+          section("Verse 1", times(everRiff, 3), "needs-review"),
+          section("Pre-chorus", everPre, "needs-review"),
+          section("Chorus", times(everChorus, 2), "needs-review"),
+          section("Verse 2", times(everRiff, 3), "needs-review"),
+          section("Pre-chorus 2", everPre, "needs-review"),
+          section("Chorus 2", times(everChorus, 2), "needs-review"),
+          section("Quiet bridge", [...times(everRiff, 2), ...times(everClimb, 4), ...everShort], "needs-review"),
+          section("Final chorus", [...times(everChorus, 1), ...everFinal], "needs-review"),
+          section("Outro", times(everRing, 8), "needs-review"),
         ],
       }),
       guitar({
@@ -167,12 +226,18 @@ export const ROCK: SongTab[] = [
         tone: "distorted",
         tuning: DROP_D,
         accuracy: "needs-review",
+        accuracyNote: "Verse hook is the 9th-position staccato figure, not a G-string scale. Chorus voicing is only a double of the rhythm chords and stays contested.",
         sections: [
-          section("Intro", times(ever, 16), "partly-verified"),
-          section("Verse", times(everLead, 16), "needs-review"),
-          section("Chorus", times(everLead, 16), "needs-review"),
-          section("Bridge", times(everLead, 16), "needs-review"),
-          section("Outro", times(ever, 16), "needs-review"),
+          section("Intro", times(everLight, 4), "needs-review"),
+          section("Verse 1", times(everHook, 3), "needs-review"),
+          section("Pre-chorus", everPre, "needs-review"),
+          section("Chorus", times(everChorus, 2), "needs-review"),
+          section("Verse 2", times(everHook, 3), "needs-review"),
+          section("Pre-chorus 2", everPre, "needs-review"),
+          section("Chorus 2", times(everChorus, 2), "needs-review"),
+          section("Quiet bridge", [...times(everSparse, 14), ...times(everClimb, 4), ...everShort], "needs-review"),
+          section("Final chorus", [...times(everChorus, 1), ...everFinal], "needs-review"),
+          section("Outro", times(everRing, 8), "needs-review"),
         ],
       }),
     ],
