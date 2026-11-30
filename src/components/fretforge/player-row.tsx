@@ -2,7 +2,6 @@ import {
   ChevronDown,
   Download,
   Gauge,
-  Guitar,
   Headphones,
   Pause,
   Pencil,
@@ -18,8 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { ACCURACY_LABEL, type GuitarTone, type SongTab } from "@/lib/fretforge/types";
-import { formatTuning } from "@/lib/fretforge/music";
-import { displayTrackName, trackCapo, trackTuning } from "@/lib/fretforge/tracks";
+import { displayTrackName } from "@/lib/fretforge/tracks";
 
 export type PlayerView = "tab" | "staff";
 
@@ -36,7 +34,7 @@ const TONES: { id: GuitarTone; label: string; short: string }[] = [
 
 const SPEEDS = [75, 100, 125, 150];
 
-type Drawer = "tuning" | "speed" | "notes" | "settings" | null;
+type Drawer = "speed" | "notes" | "settings" | null;
 
 export function PlayerRow({
   song,
@@ -114,8 +112,6 @@ export function PlayerRow({
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [note, setNote] = useState("");
   const track = song.tracks[trackIndex];
-  const tuning = track ? formatTuning(trackTuning(song, track)) : formatTuning(song.tuning);
-  const capo = track ? trackCapo(song, track) : song.capo;
   const trackMuted = muted.includes(trackIndex);
   const trackSolo = solo === trackIndex;
   const sections = track?.sections ?? [];
@@ -229,14 +225,6 @@ export function PlayerRow({
             </div>
           </div>
         </div>
-        <Tile
-          label="Tuning"
-          pressed={drawer === "tuning"}
-          onClick={() => toggleDrawer("tuning")}
-          badge={capo ? String(capo) : undefined}
-        >
-          <Guitar className="size-5" />
-        </Tile>
         <Tile label="Speed" pressed={drawer === "speed"} onClick={() => toggleDrawer("speed")} badge={`${speed}%`}>
           <Gauge className="size-5" />
         </Tile>
@@ -290,13 +278,6 @@ export function PlayerRow({
         </Tile>
       </div>
 
-      {drawer === "tuning" ? (
-        <DrawerBox title="Tuning">
-          <p className="font-mono text-sm">{tuning}</p>
-          <p className="mt-1 text-xs text-muted">Capo {capo ? `fret ${capo}` : "off"}</p>
-          {track ? <p className="mt-1 text-xs text-subtle">{displayTrackName(track.name)}</p> : null}
-        </DrawerBox>
-      ) : null}
       {drawer === "speed" ? (
         <DrawerBox title="Speed">
           <div className="flex flex-wrap gap-2">
