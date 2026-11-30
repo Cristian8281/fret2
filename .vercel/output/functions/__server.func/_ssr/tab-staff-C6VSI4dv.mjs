@@ -1,6 +1,6 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { X as require_react, w as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
-import { B as soundingFret, L as noteFromFreq, P as fretFreq } from "./router-DQmwSgYJ.mjs";
+import { B as soundingFret, L as noteFromFreq, P as fretFreq } from "./router-D9RuSv_W.mjs";
 import { i as trackTuning, n as trackCapo } from "./tracks-CVVVrTyi.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/tab-staff-C6VSI4dv.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
