@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CHECKED } from "./excerpts.ts";
 import { TONE_BATCH_A_NDJSON } from "./tone-batch-a.ts";
+import { TONE_BATCH_B_NDJSON } from "./tone-batch-b.ts";
 import type { GuitarTone } from "./types";
 
 export type ToneConfidence = number;
@@ -335,6 +336,32 @@ const BUILT_IN_TONES: SongTone[] = [
   }),
 ];
 
+/** The Stairway outro has no sourced rig. Electric crunch so it does not stay on the acoustic track tone. */
+const STAIRWAY_OUTRO: SongTone = {
+  type: "song_tone",
+  song_slug: "stairway-to-heaven",
+  part_id: "gtr",
+  section_ids: ["Outro"],
+  era: "album",
+  tuning_link: "STD",
+  rig: {
+    chain: [],
+    notes: "The record's final section is electric. No source in this batch names the guitar or the amp, so no rig is cited.",
+  },
+  playback: { family: "crunch", gain: 6.5, bass: 5, mid: 6, treble: 6.5, presence: 6, compression: 2, chorus: 0, delay: 1, reverb: 2, loFi: 0 },
+  confidence: 0.4,
+  status: "needs-review",
+  sources: [
+    {
+      title: "fret² starting point",
+      url: "https://github.com/Cristian8281/fret2/blob/main/src/lib/fretforge/song-tone.ts",
+      kind: "our-setting",
+      note: "No sourced rig for this section. The patch is an electric crunch so the outro does not play the acoustic track tone. Knob values are ours.",
+    },
+  ],
+  disagreements: "No guitar or amp is claimed for the outro.",
+};
+
 const chainRoleSchema = z.enum([
   "guitar",
   "wah",
@@ -415,7 +442,50 @@ export type ToneIngest = {
   skipped: Array<{ line: number; slug?: string; message: string }>;
 };
 
-/** Accepts SongTone ndjson. Extra scout fields are ignored. Rows for songs we do not chart are skipped. */
+function dropNulls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropNulls);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item === null) continue;
+      out[key] = dropNulls(item);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function toneRowKey(row: Pick<SongTone, "song_slug" | "part_id" | "section_ids">): string {
+  return `${row.song_slug}|${row.part_id}|${[...row.section_ids].sort().join(",")}`;
+}
+
+/** Later rows replace an earlier row with the same song, part, and sections. An identical row is left in place. */
+export function mergeSongTones(existing: SongTone[], incoming: SongTone[]): { rows: SongTone[]; added: number; updated: number; unchanged: number } {
+  const rows = [...existing];
+  const index = new Map(rows.map((row, at) => [toneRowKey(row), at]));
+  let added = 0;
+  let updated = 0;
+  let unchanged = 0;
+  for (const row of incoming) {
+    const key = toneRowKey(row);
+    const at = index.get(key);
+    if (at == null) {
+      index.set(key, rows.length);
+      rows.push(row);
+      added += 1;
+      continue;
+    }
+    if (JSON.stringify(rows[at]) === JSON.stringify(row)) {
+      unchanged += 1;
+      continue;
+    }
+    rows[at] = row;
+    updated += 1;
+  }
+  return { rows, added, updated, unchanged };
+}
+
+/** Accepts SongTone ndjson. Extra scout fields and nulls are ignored. Rows for songs we do not chart are skipped. */
 export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>): ToneIngest {
   const accepted: SongTone[] = [];
   const skipped: ToneIngest["skipped"] = [];
@@ -429,7 +499,7 @@ export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>): Ton
       skipped.push({ line: index + 1, message: "Line is not JSON" });
       return;
     }
-    const parsed = songToneSchema.safeParse(json);
+    const parsed = songToneSchema.safeParse(dropNulls(json));
     if (!parsed.success) {
       const slug = json && typeof json === "object" && "song_slug" in json ? String((json as { song_slug?: unknown }).song_slug ?? "") : undefined;
       skipped.push({ line: index + 1, slug, message: parsed.error.issues.map((issue) => issue.message).join("; ") });
@@ -446,8 +516,12 @@ export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>): Ton
 
 const catalogSlugs = new Set(CHECKED.map((song) => song.slug));
 export const TONE_BATCH_A = ingestSongToneNdjson(TONE_BATCH_A_NDJSON, catalogSlugs);
+export const TONE_BATCH_B = ingestSongToneNdjson(TONE_BATCH_B_NDJSON, catalogSlugs);
 
-export const SONG_TONES: SongTone[] = [...BUILT_IN_TONES, ...TONE_BATCH_A.accepted];
+const mergedTones = mergeSongTones(BUILT_IN_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted]);
+const stairwayOutro = mergedTones.rows.some((row) => toneRowKey(row) === toneRowKey(STAIRWAY_OUTRO));
+
+export const SONG_TONES: SongTone[] = stairwayOutro ? mergedTones.rows : [...mergedTones.rows, STAIRWAY_OUTRO];
 
 export function songHasResearch(slug: string): boolean {
   return SONG_TONES.some((row) => row.song_slug === slug);

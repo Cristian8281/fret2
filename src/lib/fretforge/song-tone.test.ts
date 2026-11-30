@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { bandEnergy, processPatch, renderPluck, spectrum } from "./audio.ts";
-import { ingestSongToneNdjson, patchForChoice, songToneFor, TONE_BATCH_A } from "./song-tone.ts";
+import { CHECKED } from "./excerpts.ts";
+import { ingestSongToneNdjson, mergeSongTones, patchForChoice, songToneFor, SONG_TONES, TONE_BATCH_A, TONE_BATCH_B } from "./song-tone.ts";
 import { toneForSong } from "./tones.ts";
 
 function distance(a: Float32Array, b: Float32Array) {
@@ -61,7 +62,13 @@ describe("song tones", () => {
 
   it("loads the scout batch and keeps Iron Man and Smoke off the old high-gain patch", () => {
     assert.deepEqual(TONE_BATCH_A.skipped, []);
-    assert.equal(TONE_BATCH_A.accepted.length, 7);
+    assert.equal(TONE_BATCH_A.accepted.length, 14);
+    assert.deepEqual(TONE_BATCH_B.skipped, []);
+    assert.equal(TONE_BATCH_B.accepted.length, 10);
+    const again = mergeSongTones(SONG_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted]);
+    assert.equal(again.rows.length, SONG_TONES.length);
+    assert.equal(again.added, 0);
+    assert.equal(again.updated, 0);
     const bad = ingestSongToneNdjson(
       '{"type":"song_tone","song_slug":"not-a-song"}\n{"song_slug":"iron-man"}\n',
       new Set(["iron-man"]),
@@ -116,5 +123,79 @@ describe("song tones", () => {
       assert.ok(gap > 0.02, `${name} spectral distance ${gap}`);
       assert.ok(Math.abs(nextRms - oldRms) > 0.01, `${name} rms ${nextRms} vs ${oldRms}`);
     }
+  });
+
+  it("loads Stairway, Hotel California, and the rest of batch 2", () => {
+    const stairIntro = songToneFor("stairway-to-heaven", "gtr", "Intro")!;
+    const stairSolo = songToneFor("stairway-to-heaven", "gtr", "Solo")!;
+    const stairOutro = songToneFor("stairway-to-heaven", "gtr", "Outro")!;
+    assert.equal(stairIntro.playback.family, "acoustic");
+    assert.equal(stairIntro.confidence, 0.82);
+    assert.equal(stairSolo.playback.family, "crunch");
+    assert.equal(stairSolo.playback.gain, 6);
+    assert.equal(stairSolo.playback.treble, 7);
+    assert.equal(stairSolo.status, "needs-review");
+    assert.equal(stairOutro.playback.family, "crunch");
+    assert.equal(stairOutro.status, "needs-review");
+    assert.equal(stairOutro.rig.guitar, undefined);
+    assert.equal(stairOutro.rig.amp, undefined);
+    assert.equal(stairOutro.rig.chain.length, 0);
+
+    const hotelIntro = songToneFor("hotel-california", "arp", "Intro")!;
+    const hotelSolo = songToneFor("hotel-california", "lead", "Solo")!;
+    assert.equal(hotelIntro.playback.family, "acoustic");
+    assert.equal(hotelIntro.playback.chorus, 5);
+    assert.equal(hotelIntro.playback.delay, 2);
+    assert.equal(hotelIntro.confidence, 0.88);
+    assert.equal(hotelIntro.status, "verified");
+    assert.equal(hotelSolo.playback.family, "crunch");
+    assert.equal(hotelSolo.playback.gain, 6);
+    assert.equal(hotelSolo.confidence, 0.82);
+
+    const bird = songToneFor("blackbird", "gtr", "Verse")!;
+    assert.equal(bird.playback.family, "acoustic");
+    assert.equal(bird.confidence, 0.88);
+    assert.equal(bird.status, "verified");
+    assert.match(bird.rig.guitar ?? "", /D-28/);
+
+    const army = songToneFor("seven-nation-army", "riff", "Intro")!;
+    const armySlide = songToneFor("seven-nation-army", "riff", "Slide break")!;
+    const armyChords = songToneFor("seven-nation-army", "chords", "Chorus")!;
+    assert.equal(army.confidence, 0.88);
+    assert.equal(army.status, "verified");
+    assert.match(army.rig.amp ?? "", /Silvertone/);
+    assert.match(army.rig.amp ?? "", /Twin/);
+    assert.equal(armySlide.playback.family, "fuzz");
+    assert.equal(armyChords.confidence, 0.62);
+    assert.equal(armyChords.status, "needs-review");
+
+    const sand = songToneFor("enter-sandman", "dist", "Main riff")!;
+    const sandClean = songToneFor("enter-sandman", "clean", "Clean intro")!;
+    const sandVerse = songToneFor("enter-sandman", "clean", "Verse")!;
+    const sandSolo = songToneFor("enter-sandman", "clean", "Solo")!;
+    assert.equal(sand.confidence, 0.88);
+    assert.equal(sand.status, "verified");
+    assert.equal(sand.playback.family, "high-gain");
+    assert.equal(sandClean.confidence, 0.5);
+    assert.equal(sandClean.status, "needs-review");
+    assert.equal(sandClean.playback.family, "clean");
+    assert.equal(sandVerse.playback.family, "high-gain");
+    assert.equal(sandVerse.confidence, 0.55);
+    assert.equal(sandSolo.confidence, 0.86);
+    assert.equal(sandSolo.status, "verified");
+
+    const wall = songToneFor("wonderwall", "gtr", "Verse")!;
+    assert.equal(wall.confidence, 0.78);
+    assert.equal(wall.status, "needs-review");
+    assert.match(wall.rig.guitar ?? "", /Takamine/);
+
+    const chart = CHECKED.find((song) => song.slug === "seven-nation-army")!;
+    for (const track of chart.tracks) {
+      for (const section of track.sections) assert.equal(section.accuracy, "needs-review", section.name);
+    }
+    assert.deepEqual(
+      chart.tracks[0]!.sections[0]!.cols.slice(0, 7).map((col) => col.d),
+      [6, 2, 2, 2, 4, 8, 8],
+    );
   });
 });
