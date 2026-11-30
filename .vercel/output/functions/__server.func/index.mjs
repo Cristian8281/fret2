@@ -12,10 +12,11 @@ var install_page_default = "<!DOCTYPE html>\n<html lang=\"en\" class=\"device-de
 //#endregion
 //#region \0virtual:grok-og-identity
 var grokOgIdentity = { "site": {
-	"title": "FretForge",
+	"title": "fret²",
 	"card": "custom",
-	"color": "0A0A0A",
-	"image": "/og.jpg"
+	"color": "000000",
+	"image": "/og.jpg",
+	"banner": "/x-banner.jpg"
 } };
 //#endregion
 //#region scripts/grok-pwa-shared.mjs

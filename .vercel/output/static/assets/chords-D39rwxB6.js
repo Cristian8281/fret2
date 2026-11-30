@@ -1,0 +1,1 @@
+import{r as e}from"./useRouter-BOAPZDg1.js";import{t}from"./useNavigate-BOEbmq9s.js";var n=e(),r=()=>(0,n.jsx)(t,{to:`/marks`});export{r as component};

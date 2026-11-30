@@ -1,0 +1,1 @@
+var e=`fretforge.plan`,t=[`dial`,`digital`,`classical`];function n(){return typeof window>`u`?`free`:window.localStorage.getItem(e)===`premium`?`premium`:`free`}function r(t){typeof window<`u`&&window.localStorage.setItem(e,t)}function i(e){return t.includes(e)}export{n,r,i as t};
