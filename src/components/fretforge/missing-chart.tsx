@@ -1,21 +1,29 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { lookupElsewhere, staticElsewhere, type ElsewhereListing } from "@/lib/fretforge/elsewhere";
+import { ScoutFlags, TabLinkList } from "@/components/fretforge/song-directory";
+import { useSongDirectory } from "@/lib/fretforge/use-song-directory";
 import { LISTEN_PLACES, sourceLinks } from "@/lib/fretforge/sources";
 
-export function MissingChart({ query }: { query: string }) {
-  const [title, artist] = splitQuery(query);
-  const links = sourceLinks(title, artist);
-  const [rows, setRows] = useState<ElsewhereListing[]>(staticElsewhere(title, artist));
-
-  useEffect(() => {
-    void lookupElsewhere({ data: { title, artist } }).then(setRows).catch(() => undefined);
-  }, [title, artist]);
+export function MissingChart({
+  query,
+  title,
+  artist = "",
+  mbid,
+}: {
+  query: string;
+  title?: string;
+  artist?: string;
+  mbid?: string;
+}) {
+  const songTitle = title?.trim() || query.trim() || "Untitled";
+  const songArtist = artist.trim();
+  const links = sourceLinks(songTitle, songArtist);
+  const directory = useSongDirectory(songTitle, songArtist, mbid);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-16">
-      <h1 className="font-display text-4xl">No checked chart for this title.</h1>
-      <p className="mt-3 text-muted">{query}</p>
+      <h1 className="font-display text-4xl">{songTitle}</h1>
+      {songArtist ? <p className="mt-1 text-muted">{songArtist}</p> : null}
+      <p className="mt-3 text-sm text-subtle">No checked chart in fret² for this title.</p>
       <div className="mt-6 flex flex-wrap gap-2">
         <Link to="/transcribe" search={{ q: query }} className="inline-flex h-11 items-center rounded-md bg-amber px-4 text-sm text-bg no-underline">
           Transcribe a recording
@@ -36,24 +44,10 @@ export function MissingChart({ query }: { query: string }) {
       </div>
       <div className="mt-8">
         <h2 className="font-display text-2xl">Best tabs elsewhere</h2>
-        <ul className="mt-3 space-y-2">
-          {rows.map((row) => (
-            <li key={row.source} className="rounded-sm border border-border px-3 py-3">
-              <a href={row.url} target="_blank" rel="noreferrer" className="text-sm text-fg">
-                {row.source}
-              </a>
-              {row.difficulty ? <span className="ml-2 text-xs text-subtle">{row.difficulty}</span> : null}
-              {row.note ? <p className="mt-1 text-xs text-subtle">{row.note}</p> : null}
-            </li>
-          ))}
-        </ul>
+        <p className="mt-1 text-xs text-subtle">Links only. No tab body is stored.</p>
+        <TabLinkList links={directory.links} />
       </div>
+      <ScoutFlags findings={directory.findings} />
     </div>
   );
-}
-
-function splitQuery(query: string) {
-  const parts = query.split(/\s+by\s+|[-–—]/i).map((s) => s.trim()).filter(Boolean);
-  if (parts.length >= 2) return [parts[0]!, parts.slice(1).join(" ")];
-  return [query.trim() || "Untitled", ""];
 }

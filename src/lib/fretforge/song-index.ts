@@ -5,6 +5,7 @@ export type SongHit = {
   artist: string;
   genre: string;
   slug?: string;
+  mbid?: string;
 };
 
 const EXTRA: SongHit[] = [
@@ -57,4 +58,27 @@ export function searchSongs(query: string, limit = 8): SongHit[] {
 
 export function queryForHit(hit: SongHit): string {
   return `${hit.title} by ${hit.artist}`;
+}
+
+export function mergeSongHits(local: SongHit[], remote: SongHit[]): SongHit[] {
+  const out: SongHit[] = [];
+  const index = new Map<string, number>();
+  for (const hit of [...local, ...remote]) {
+    const key = `${hit.title.toLowerCase()}|${hit.artist.toLowerCase()}`;
+    const at = index.get(key);
+    if (at === undefined) {
+      index.set(key, out.length);
+      out.push(hit);
+      continue;
+    }
+    const prev = out[at]!;
+    out[at] = {
+      ...hit,
+      ...prev,
+      slug: prev.slug ?? hit.slug,
+      mbid: prev.mbid ?? hit.mbid,
+      genre: prev.genre || hit.genre,
+    };
+  }
+  return out;
 }

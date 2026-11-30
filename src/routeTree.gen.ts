@@ -22,6 +22,9 @@ import { Route as TunerRouteImport } from './routes/tuner'
 import { Route as UpgradeRouteImport } from './routes/upgrade'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as WorkshopRouteImport } from './routes/workshop'
+import { Route as ApiMediaTitleRouteImport } from './routes/api/media-title'
+import { Route as ApiSearchRouteImport } from './routes/api/search'
+import { Route as ApiTabLinksRouteImport } from './routes/api/tab-links'
 import { Route as TabSlugRouteImport } from './routes/tab.$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -90,6 +93,21 @@ const WorkshopRoute = WorkshopRouteImport.update({
   path: '/workshop',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMediaTitleRoute = ApiMediaTitleRouteImport.update({
+  id: '/api/media-title',
+  path: '/api/media-title',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSearchRoute = ApiSearchRouteImport.update({
+  id: '/api/search',
+  path: '/api/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTabLinksRoute = ApiTabLinksRouteImport.update({
+  id: '/api/tab-links',
+  path: '/api/tab-links',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TabSlugRoute = TabSlugRouteImport.update({
   id: '/tab/$slug',
   path: '/tab/$slug',
@@ -115,6 +133,9 @@ export interface FileRoutesByFullPath {
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/media-title': typeof ApiMediaTitleRoute
+  '/api/search': typeof ApiSearchRoute
+  '/api/tab-links': typeof ApiTabLinksRoute
   '/tab/$slug': typeof TabSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -132,6 +153,9 @@ export interface FileRoutesByTo {
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/media-title': typeof ApiMediaTitleRoute
+  '/api/search': typeof ApiSearchRoute
+  '/api/tab-links': typeof ApiTabLinksRoute
   '/tab/$slug': typeof TabSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -150,6 +174,9 @@ export interface FileRoutesById {
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/media-title': typeof ApiMediaTitleRoute
+  '/api/search': typeof ApiSearchRoute
+  '/api/tab-links': typeof ApiTabLinksRoute
   '/tab/$slug': typeof TabSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -169,6 +196,9 @@ export interface FileRouteTypes {
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/media-title'
+    | '/api/search'
+    | '/api/tab-links'
     | '/tab/$slug'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -186,6 +216,9 @@ export interface FileRouteTypes {
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/media-title'
+    | '/api/search'
+    | '/api/tab-links'
     | '/tab/$slug'
     | '/api/auth/$'
   id:
@@ -203,6 +236,9 @@ export interface FileRouteTypes {
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/media-title'
+    | '/api/search'
+    | '/api/tab-links'
     | '/tab/$slug'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -221,6 +257,9 @@ export interface RootRouteChildren {
   UpgradeRoute: typeof UpgradeRoute
   VideoRoute: typeof VideoRoute
   WorkshopRoute: typeof WorkshopRoute
+  ApiMediaTitleRoute: typeof ApiMediaTitleRoute
+  ApiSearchRoute: typeof ApiSearchRoute
+  ApiTabLinksRoute: typeof ApiTabLinksRoute
   TabSlugRoute: typeof TabSlugRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -318,6 +357,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkshopRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/media-title': {
+      id: '/api/media-title'
+      path: '/api/media-title'
+      fullPath: '/api/media-title'
+      preLoaderRoute: typeof ApiMediaTitleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/search': {
+      id: '/api/search'
+      path: '/api/search'
+      fullPath: '/api/search'
+      preLoaderRoute: typeof ApiSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/tab-links': {
+      id: '/api/tab-links'
+      path: '/api/tab-links'
+      fullPath: '/api/tab-links'
+      preLoaderRoute: typeof ApiTabLinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tab/$slug': {
       id: '/tab/$slug'
       path: '/tab/$slug'
@@ -349,6 +409,9 @@ const rootRouteChildren: RootRouteChildren = {
   UpgradeRoute: UpgradeRoute,
   VideoRoute: VideoRoute,
   WorkshopRoute: WorkshopRoute,
+  ApiMediaTitleRoute: ApiMediaTitleRoute,
+  ApiSearchRoute: ApiSearchRoute,
+  ApiTabLinksRoute: ApiTabLinksRoute,
   TabSlugRoute: TabSlugRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

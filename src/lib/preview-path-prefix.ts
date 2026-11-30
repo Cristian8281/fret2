@@ -34,6 +34,18 @@ export function prefixRewrite(prefix: string): LocationRewrite {
   };
 }
 
+export function prefixPath(path: string, hostname?: string, pathname?: string): string {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (!hostname || pathname === undefined) return normalized;
+  const prefix = previewPathPrefix(hostname, pathname);
+  return prefix ? `${prefix}${normalized}` : normalized;
+}
+
+export function withPreviewPrefix(path: string): string {
+  if (typeof window === "undefined") return prefixPath(path);
+  return prefixPath(path, window.location.hostname, window.location.pathname);
+}
+
 export function previewPathRewrite(): LocationRewrite | undefined {
   if (typeof window === "undefined") return undefined;
   const prefix = previewPathPrefix(window.location.hostname, window.location.pathname);

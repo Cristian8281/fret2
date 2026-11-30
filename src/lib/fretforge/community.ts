@@ -50,7 +50,7 @@ function seed(): TabVersion[] {
       title: smoke.title,
       artist: smoke.artist,
       author: "Catalog",
-      note: "Main riff, stacked fourths.",
+      note: "Main riff, power chords on the D and G strings.",
       license: "study excerpt",
       publishedAt: "2025-04-14",
       rating: 4.8,
@@ -64,7 +64,7 @@ function seed(): TabVersion[] {
       title: smoke.title,
       artist: smoke.artist,
       author: "RiffRat",
-      note: "Same riff up an octave for a brighter cut.",
+      note: "Same power chords up an octave.",
       license: "study excerpt",
       publishedAt: "2026-01-09",
       rating: 4.1,
@@ -107,13 +107,18 @@ function seed(): TabVersion[] {
 
 export function loadWiki(): TabVersion[] {
   const stored = read<Array<TabVersion & { votes?: number }>>(KEY, []);
-  const list = (stored.length ? stored : seed()).map((v) => ({
-    ...v,
-    license: v.license ?? "my chart",
-    rating: typeof v.rating === "number" ? v.rating : 4,
-    ratings: typeof v.ratings === "number" ? v.ratings : v.votes ?? 0,
-    votes: typeof v.votes === "number" ? v.votes : v.ratings ?? 0,
-  }));
+  const seeded = seed();
+  const list = (stored.length ? stored : seeded).map((v) => {
+    const fresh = seeded.find((item) => item.id === v.id);
+    const base = fresh ? { ...v, tab: fresh.tab, note: fresh.note, title: fresh.title, artist: fresh.artist, songKey: fresh.songKey } : v;
+    return {
+      ...base,
+      license: base.license ?? "my chart",
+      rating: typeof base.rating === "number" ? base.rating : 4,
+      ratings: typeof base.ratings === "number" ? base.ratings : base.votes ?? 0,
+      votes: typeof base.votes === "number" ? base.votes : base.ratings ?? 0,
+    };
+  });
   write(KEY, list);
   return list;
 }

@@ -13,20 +13,25 @@ import { getVersion, voteVersion, versionsFor, type TabVersion } from "@/lib/fre
 import { useAccount } from "@/components/fretforge/need-account";
 import { toneForSong } from "@/lib/fretforge/tones";
 import { LISTEN_PLACES, sourceLinks } from "@/lib/fretforge/sources";
-import type { SongTab } from "@/lib/fretforge/types";
+import { ACCURACY_LABEL, type SongTab } from "@/lib/fretforge/types";
+import { ScoutFlags, TabLinkList } from "@/components/fretforge/song-directory";
+import { useSongDirectory } from "@/lib/fretforge/use-song-directory";
 
-type TabSearch = { v?: string };
+type TabSearch = { v?: string; title?: string; artist?: string; mbid?: string };
 
 export const Route = createFileRoute("/tab/$slug")({
   validateSearch: (s: Record<string, unknown>): TabSearch => ({
     v: typeof s.v === "string" ? s.v : undefined,
+    title: typeof s.title === "string" ? s.title : undefined,
+    artist: typeof s.artist === "string" ? s.artist : undefined,
+    mbid: typeof s.mbid === "string" ? s.mbid : undefined,
   }),
   component: TabPage,
 });
 
 function TabPage() {
   const { slug } = Route.useParams();
-  const { v } = Route.useSearch();
+  const { v, title: searchTitle, artist: searchArtist, mbid } = Route.useSearch();
   const { user } = useAccount();
   const catalogHit = getBySlug(slug);
   const [tab, setTab] = useState<SongTab | undefined>(catalogHit);
@@ -56,7 +61,10 @@ function TabPage() {
       if (next.source !== "generated") pushRecent(next.id);
     }
     const e = engine.current;
-    e.onTick = (head) => setCol(head.colIndex);
+    e.onTick = (head) => {
+      setCol(head.colIndex);
+      if (!e.playing) setPlaying(false);
+    };
     return () => e.stop();
   }, [slug, catalogHit?.id, v]);
 
@@ -65,7 +73,12 @@ function TabPage() {
   if (!tab) {
     return (
       <AppShell>
-        <MissingChart query={slug.replace(/-/g, " ")} />
+        <MissingChart
+          query={searchTitle || slug.replace(/-/g, " ")}
+          title={searchTitle}
+          artist={searchArtist}
+          mbid={mbid}
+        />
       </AppShell>
     );
   }
@@ -80,6 +93,8 @@ function TabPage() {
       setPlaying(false);
       return;
     }
+    const hasNotes = song.tracks.some((track) => track.sections.some((section) => section.cols.some((column) => column.n.length)));
+    if (!hasNotes) return;
     setPlaying(true);
     await e.play(song, { tempo, trackIndex, loop, startCol: col >= 0 ? col : 0 });
     if (!e.playing) setPlaying(false);
@@ -94,7 +109,17 @@ function TabPage() {
             <h1 className="mt-1 font-display text-4xl md:text-5xl">{tab.title}</h1>
             <p className="text-muted">{tab.artist}</p>
             {tab.attribution ? <p className="mt-2 text-xs text-subtle">{tab.attribution}</p> : null}
-            {tab.excerpt ? <p className="mt-1 text-xs text-subtle">Checked excerpt. Not a full song.</p> : null}
+            {tab.accuracy ? (
+              <p className="mt-1 text-xs text-subtle">
+                <span className="mr-2 rounded-sm border border-border px-1.5 py-0.5 uppercase tracking-wide">
+                  {ACCURACY_LABEL[tab.accuracy]}
+                </span>
+                {tab.excerpt ? "Checked excerpt. Not a full song." : null}
+              </p>
+            ) : tab.excerpt ? (
+              <p className="mt-1 text-xs text-subtle">Checked excerpt. Not a full song.</p>
+            ) : null}
+            {tab.accuracyNote ? <p className="mt-1 max-w-xl text-xs text-subtle">{tab.accuracyNote}</p> : null}
             <p className="mt-2 text-xs text-subtle">
               <a href={links.ultimateGuitar} target="_blank" rel="noreferrer" className="text-fg">
                 Ultimate Guitar
@@ -166,21 +191,7 @@ function TabPage() {
 
         <ToneStrip title={tab.title} artist={tab.artist} genre={tab.genre} />
 
-        <section className="mt-4 rounded-sm border border-border px-3 py-3">
-          <h2 className="font-display text-sm uppercase">Best tabs elsewhere</h2>
-          <p className="mt-1 text-xs text-subtle">Links only. No tab body is stored.</p>
-          <div className="mt-2 flex flex-wrap gap-3 text-sm">
-            <a href={links.ultimateGuitar} target="_blank" rel="noreferrer" className="text-fg">
-              Ultimate Guitar
-            </a>
-            <span className="text-subtle">Not fetched. robots.txt disallows search.php.</span>
-          </div>
-          <div className="mt-1">
-            <a href={links.songsterr} target="_blank" rel="noreferrer" className="text-sm text-fg">
-              Songsterr
-            </a>
-          </div>
-        </section>
+        <SongExtras title={tab.title} artist={tab.artist} />
 
         <section className="mt-4 max-w-xl rounded-sm border border-border bg-bg text-xs">
           <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
@@ -352,6 +363,7 @@ function TabPage() {
                 comments: [...tab.comments, { author: "You", text, at: new Date().toISOString().slice(0, 10) }],
               };
               saveUserTab(next);
+              setTab(next);
             }}
           >
             Add a note
@@ -359,6 +371,20 @@ function TabPage() {
         </section>
       </div>
     </AppShell>
+  );
+}
+
+function SongExtras({ title, artist }: { title: string; artist: string }) {
+  const { links, findings } = useSongDirectory(title, artist);
+  return (
+    <>
+      <section className="mt-4 rounded-sm border border-border px-3 py-3">
+        <h2 className="font-display text-sm uppercase">Best tabs elsewhere</h2>
+        <p className="mt-1 text-xs text-subtle">Links only. No tab body is stored.</p>
+        <TabLinkList links={links} />
+      </section>
+      <ScoutFlags findings={findings} />
+    </>
   );
 }
 
