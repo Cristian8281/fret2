@@ -38,6 +38,9 @@ export type TabCol = {
 export type TabSection = {
   name: string;
   cols: TabCol[];
+  accuracy?: AccuracyStatus;
+  /** Overrides the song BPM for this section. The tempo slider scales every section together. */
+  bpm?: number;
 };
 
 export type TabTrack = {
