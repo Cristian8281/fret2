@@ -1,0 +1,382 @@
+import type { SongTab, TabCol, TabNote } from "./types";
+
+const STD = ["E2", "A2", "D3", "G3", "B3", "E4"];
+
+function N(s: number, f: number): TabNote {
+  return { s, f };
+}
+function C(d: number, ...n: TabNote[]): TabCol {
+  return { d, n };
+}
+
+const PITCH: Record<string, [number, number]> = {
+  E2: [0, 0],
+  G2: [0, 3],
+  A2: [0, 5],
+  B2: [0, 7],
+  C3: [0, 8],
+  D3: [0, 10],
+  B3: [4, 0],
+  C4: [4, 1],
+  "C#4": [4, 2],
+  D4: [4, 3],
+  "D#4": [4, 4],
+  E4: [5, 0],
+  F4: [5, 1],
+  "F#4": [5, 2],
+  G4: [5, 3],
+  A4: [5, 5],
+  B4: [5, 7],
+  C5: [5, 8],
+  D5: [5, 10],
+};
+
+function line(notes: Array<[string, number]>): TabCol[] {
+  return notes.map(([pitch, eighths]) => {
+    const at = PITCH[pitch];
+    if (!at) throw new Error(pitch);
+    return C(eighths * 2, N(at[0], at[1]));
+  });
+}
+
+function bassBars(roots: string[]): TabCol[] {
+  return roots.map((pitch) => {
+    const at = PITCH[pitch];
+    if (!at) throw new Error(pitch);
+    return C(12, N(at[0], at[1]));
+  });
+}
+
+const GREENSLEEVES_A: Array<[string, number]> = [
+  ["E4", 1],
+  ["G4", 1],
+  ["A4", 1],
+  ["B4", 2],
+  ["C5", 1],
+  ["B4", 1],
+  ["A4", 1],
+  ["F#4", 1],
+  ["D4", 2],
+  ["E4", 1],
+  ["F#4", 1],
+  ["G4", 1],
+  ["E4", 1],
+  ["E4", 2],
+  ["D#4", 1],
+  ["E4", 1],
+  ["F#4", 1],
+  ["D#4", 1],
+  ["B3", 2],
+  ["E4", 2],
+];
+
+const GREENSLEEVES_B: Array<[string, number]> = [
+  ["D5", 2],
+  ["D5", 1],
+  ["C5", 1],
+  ["B4", 2],
+  ["A4", 1],
+  ["F#4", 1],
+  ["D4", 2],
+  ["E4", 1],
+  ["F#4", 1],
+  ["G4", 1],
+  ["E4", 1],
+  ["E4", 2],
+  ["D#4", 1],
+  ["E4", 1],
+  ["F#4", 1],
+  ["D#4", 1],
+  ["B3", 2],
+  ["E4", 2],
+];
+
+const CADENCE: Array<[string, number]> = [
+  ["G4", 1],
+  ["F#4", 1],
+  ["E4", 1],
+  ["D#4", 1],
+  ["C#4", 1],
+  ["D#4", 1],
+  ["E4", 6],
+];
+
+export const greensleeves: SongTab = {
+  id: "greensleeves",
+  slug: "greensleeves",
+  title: "Greensleeves",
+  artist: "Traditional",
+  genre: "Traditional",
+  difficulty: 2,
+  tuning: STD,
+  capo: 0,
+  key: "E minor",
+  bpm: 72,
+  timeSig: [6, 8],
+  techniques: [],
+  rating: 0,
+  votes: 0,
+  source: "catalog",
+  excerpt: false,
+  accuracy: "partly-verified",
+  accuracyNote:
+    "Complete traditional melody in E minor, plus a bass line on the roots. Rhythm is the usual 6/8 reading. Later ornamented versions are not written.",
+  coverage: "Full traditional tune, both strains, with a bass part.",
+  license: "CC0",
+  attribution: "Traditional melody and a bass line written for fret². CC0.",
+  ownership: "Traditional / public domain",
+  comments: [],
+  tracks: [
+    {
+      id: "melody",
+      name: "Melody",
+      instrument: "guitar6",
+      tuning: STD,
+      capo: 0,
+      tone: "acoustic",
+      accuracy: "partly-verified",
+      accuracyNote: "Full melody, both strains, in E minor.",
+      sections: [
+        { name: "Strain A", cols: line([...GREENSLEEVES_A, ...GREENSLEEVES_A.slice(1), ...CADENCE]) },
+        { name: "Strain B", cols: line([...GREENSLEEVES_B, ...GREENSLEEVES_B, ...CADENCE]) },
+      ],
+    },
+    {
+      id: "bass",
+      name: "Bass",
+      instrument: "guitar6",
+      tuning: STD,
+      capo: 0,
+      tone: "acoustic",
+      accuracy: "partly-verified",
+      accuracyNote: "One root per bar under the melody. Not a separate historical bass part.",
+      sections: [
+        { name: "Strain A", cols: bassBars(["E2", "D3", "C3", "B2", "E2", "D3", "C3", "E2", "C3", "E2"]) },
+        { name: "Strain B", cols: bassBars(["D3", "G2", "C3", "B2", "D3", "G2", "C3", "E2", "C3", "E2"]) },
+      ],
+    },
+  ],
+};
+
+const SCARBOROUGH: Array<[string, number]> = [
+  ["D4", 2], ["D4", 4],
+  ["A4", 2], ["A4", 2], ["A4", 2],
+  ["E4", 2], ["F4", 2], ["E4", 2],
+  ["D4", 6],
+  ["A4", 2], ["C5", 4],
+  ["D5", 4], ["C5", 2],
+  ["A4", 2], ["B4", 2], ["G4", 2],
+  ["A4", 2], ["D5", 4],
+  ["D5", 2], ["D5", 4],
+  ["C5", 4], ["A4", 2],
+  ["A4", 2], ["G4", 2], ["F4", 2],
+  ["E4", 6],
+  ["D4", 4], ["A4", 2],
+  ["G4", 4], ["F4", 2],
+  ["E4", 2], ["D4", 2], ["C4", 2],
+  ["D4", 6],
+];
+
+function shape(d: number, frets: Array<number | "x">): TabCol {
+  const notes: TabNote[] = [];
+  frets.forEach((f, s) => {
+    if (f !== "x") notes.push(N(s, f));
+  });
+  return C(d, ...notes);
+}
+
+const D_CHORDS: Array<Array<number | "x">> = [
+  ["x", "x", 0, 2, 3, 2],
+  ["x", 3, 2, 0, 1, 0],
+  [3, 2, 0, 0, 0, 3],
+  ["x", "x", 0, 2, 3, 2],
+];
+
+export const scarborough: SongTab = {
+  id: "scarborough-fair",
+  slug: "scarborough-fair",
+  title: "Scarborough Fair",
+  artist: "Traditional",
+  genre: "Traditional",
+  difficulty: 2,
+  tuning: STD,
+  capo: 0,
+  key: "D dorian",
+  bpm: 84,
+  timeSig: [3, 4],
+  techniques: [],
+  rating: 0,
+  votes: 0,
+  source: "catalog",
+  excerpt: false,
+  accuracy: "partly-verified",
+  accuracyNote:
+    "Full traditional melody in D dorian, a matching chord part, and a separate capo-7 shape track. The capo-7 part is muted so it does not clash with the melody.",
+  coverage: "Full 16-bar traditional tune, plus two guitar parts.",
+  license: "CC BY 4.0",
+  attribution: "Traditional melody. Chord parts written for fret². CC BY 4.0.",
+  ownership: "Traditional / public domain",
+  comments: [],
+  tracks: [
+    {
+      id: "melody",
+      name: "Melody",
+      instrument: "guitar6",
+      tuning: STD,
+      capo: 0,
+      tone: "acoustic",
+      accuracy: "partly-verified",
+      accuracyNote: "Opening through the return to D. Plain 3/4 rhythm.",
+      sections: [{ name: "Tune", cols: line(SCARBOROUGH) }],
+    },
+    {
+      id: "chords",
+      name: "Chords in D",
+      instrument: "guitar6",
+      tuning: STD,
+      capo: 0,
+      tone: "acoustic",
+      accuracy: "partly-verified",
+      accuracyNote: "One chord per bar in D, so it can play with the melody.",
+      sections: [
+        {
+          name: "Changes",
+          cols: Array.from({ length: 16 }, (_, i) => shape(12, D_CHORDS[i % D_CHORDS.length]!)),
+        },
+      ],
+    },
+    {
+      id: "capo7",
+      name: "Capo 7 shapes",
+      instrument: "guitar6",
+      tuning: STD,
+      capo: 7,
+      tone: "acoustic",
+      muted: true,
+      accuracy: "partly-verified",
+      accuracyNote:
+        "Capo 7, Am-family shapes, as a separate guitar part. Solo this track to hear it. The recorded fingerpicking is not written.",
+      sections: [
+        {
+          name: "Am shapes",
+          cols: Array.from({ length: 16 }, (_, i) =>
+            shape(12, (["x02210", "x32010", "320003", "xx0232"][i % 4] ?? "x02210").split("").map((ch) => (ch === "x" ? "x" : Number(ch)))),
+          ),
+        },
+      ],
+    },
+  ],
+};
+
+function pima(spec: Array<[number, number]>): TabCol[] {
+  const [p, i, m, a] = spec;
+  if (!p || !i || !m || !a) return [];
+  return [p, i, m, a, m, i].map(([s, f]) => C(2, N(s, f)));
+}
+
+const HOUSE: Record<string, Array<[number, number]>> = {
+  Am: [
+    [1, 0],
+    [2, 2],
+    [3, 2],
+    [4, 1],
+  ],
+  C: [
+    [1, 3],
+    [2, 2],
+    [3, 0],
+    [4, 1],
+  ],
+  D: [
+    [2, 0],
+    [3, 2],
+    [4, 3],
+    [5, 2],
+  ],
+  F: [
+    [2, 3],
+    [3, 2],
+    [4, 1],
+    [5, 1],
+  ],
+  E: [
+    [0, 0],
+    [1, 2],
+    [2, 2],
+    [3, 1],
+  ],
+};
+
+const HOUSE_CYCLE = ["Am", "C", "D", "F", "Am", "C", "E", "E", "Am", "C", "D", "F", "Am", "E", "Am", "E"];
+
+const HOUSE_BLOCK: Record<string, Array<number | "x">> = {
+  Am: ["x", 0, 2, 2, 1, 0],
+  C: ["x", 3, 2, 0, 1, 0],
+  D: ["x", "x", 0, 2, 3, 2],
+  F: [1, 3, 3, 2, 1, 1],
+  E: [0, 2, 2, 1, 0, 0],
+};
+
+function houseFinger(): TabCol[] {
+  return HOUSE_CYCLE.flatMap((name) => pima(HOUSE[name]!));
+}
+
+export const risingSun: SongTab = {
+  id: "house-of-the-rising-sun",
+  slug: "house-of-the-rising-sun",
+  title: "House of the Rising Sun",
+  artist: "Traditional",
+  genre: "Traditional",
+  difficulty: 2,
+  tuning: STD,
+  capo: 0,
+  key: "A minor",
+  bpm: 80,
+  timeSig: [6, 8],
+  techniques: [],
+  rating: 0,
+  votes: 0,
+  source: "catalog",
+  excerpt: false,
+  accuracy: "partly-verified",
+  accuracyNote:
+    "Full verse cycle twice. Fingerstyle is p-i-m-a-m-i on Am x02210, C x32010, D xx0232, F xx3211, and E. The older block voicing, including the full F, is a muted alternate track.",
+  coverage: "Two full verse cycles. The lyric repeats this harmony.",
+  license: "CC BY-SA 4.0",
+  attribution: "Traditional changes. Fingerstyle and the alternate voicing written for fret². CC BY-SA 4.0.",
+  ownership: "Traditional / public domain",
+  comments: [],
+  tracks: [
+    {
+      id: "finger",
+      name: "Fingerstyle",
+      instrument: "guitar6",
+      tuning: STD,
+      capo: 0,
+      tone: "acoustic",
+      accuracy: "partly-verified",
+      accuracyNote: "p-i-m-a-m-i on the root-position shapes, verse cycle twice.",
+      sections: [
+        { name: "Verse", cols: houseFinger() },
+        { name: "Verse again", cols: houseFinger() },
+      ],
+    },
+    {
+      id: "blocks",
+      name: "Block chords",
+      instrument: "guitar6",
+      tuning: STD,
+      capo: 0,
+      tone: "acoustic",
+      muted: true,
+      accuracy: "partly-verified",
+      accuracyNote: "The same changes as held 6-string shapes, including the full F barre. Solo this track to hear it alone.",
+      sections: [
+        {
+          name: "Changes",
+          cols: [...HOUSE_CYCLE, ...HOUSE_CYCLE].map((name) => shape(12, HOUSE_BLOCK[name]!)),
+        },
+      ],
+    },
+  ],
+};

@@ -3,6 +3,8 @@ export type ThemeId = (typeof THEMES)[number];
 
 export type Instrument = "guitar6" | "guitar7" | "bass";
 
+export type GuitarTone = "acoustic" | "clean" | "distorted";
+
 export type NoteTech =
   | "h"
   | "p"
@@ -42,7 +44,14 @@ export type TabTrack = {
   id: string;
   name: string;
   instrument: Instrument;
+  /** Falls back to the song tuning when omitted. */
+  tuning?: string[];
+  /** Falls back to the song capo when omitted. */
+  capo?: number;
+  tone?: GuitarTone;
   muted?: boolean;
+  accuracy?: AccuracyStatus;
+  accuracyNote?: string;
   sections: TabSection[];
 };
 
@@ -83,6 +92,10 @@ export type SongTab = {
   accuracy?: AccuracyStatus;
   /** What was checked, and which parts are not written. */
   accuracyNote?: string;
+  /** How much of the recording this chart covers. */
+  coverage?: string;
+  /** Who claims the notation: writer, traditional, or a granted permission. */
+  ownership?: string;
   tracks: TabTrack[];
   comments: TabComment[];
   license?: string;

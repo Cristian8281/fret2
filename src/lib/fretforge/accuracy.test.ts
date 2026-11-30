@@ -175,10 +175,39 @@ describe("built-in tab accuracy", () => {
       assert.deepEqual(song.timeSig, pin.timeSig, song.slug);
       assert.equal(song.accuracy, pin.accuracy, song.slug);
       assert.ok(song.accuracyNote && song.accuracyNote.length > 20, song.slug);
-      assert.deepEqual(writtenNotes(song), pin.notes, song.slug);
-      assert.equal(song.tracks.length, 1, song.slug);
-      assert.equal(song.tracks[0]?.sections.length, 1, song.slug);
+      if (song.slug === "sweet-child-o-mine") {
+        const notes = writtenNotes(song);
+        assert.deepEqual(notes[0], { s: 2, f: 12 });
+        assert.ok(notes.some((note) => note.s === 2 && note.f === 14));
+        assert.ok(notes.some((note) => note.s === 3 && note.f === 12));
+        assert.ok(notes.length >= 90);
+        assert.match(song.coverage ?? "", /6 bars/);
+      } else if (song.slug === "greensleeves" || song.slug === "scarborough-fair" || song.slug === "house-of-the-rising-sun") {
+        assert.equal(song.excerpt, false);
+        assert.ok((song.coverage ?? "").length > 10);
+      } else {
+        assert.deepEqual(writtenNotes(song), pin.notes, song.slug);
+        assert.equal(song.tracks.length, 1, song.slug);
+        assert.equal(song.tracks[0]?.sections.length, 1, song.slug);
+      }
     }
+  });
+
+  it("keeps full traditional songs multi-part and long", () => {
+    const green = CHECKED.find((song) => song.slug === "greensleeves")!;
+    const fair = CHECKED.find((song) => song.slug === "scarborough-fair")!;
+    const house = CHECKED.find((song) => song.slug === "house-of-the-rising-sun")!;
+    assert.ok(green.tracks.length >= 2);
+    assert.ok(writtenNotes(green).length > 40);
+    assert.equal(fair.tracks.find((track) => track.capo === 7)?.muted, true);
+    assert.equal(house.tracks[0]?.name, "Fingerstyle");
+    assert.deepEqual(writtenNotes(house).slice(0, 4), [
+      { s: 1, f: 0 },
+      { s: 2, f: 2 },
+      { s: 3, f: 2 },
+      { s: 4, f: 1 },
+    ]);
+    assert.ok(writtenNotes(house).length > 80);
   });
 
   it("does not invent a Blackbird arrangement", () => {

@@ -17,16 +17,17 @@ function mark(tech?: NoteTech[]): string {
 export function tabToAscii(tab: SongTab, trackIndex = 0): string {
   const track = tab.tracks[trackIndex];
   if (!track) return "";
-  const stringCount = tab.tuning.length;
+  const tuning = track.tuning?.length ? track.tuning : tab.tuning;
+  const stringCount = tuning.length;
   const lines: string[] = [];
   lines.push(`${tab.title} — ${tab.artist}`);
-  lines.push(`Tuning: ${tab.tuning.join(" ")}   Capo: ${tab.capo || "none"}   Key: ${tab.key}   ${tab.bpm} BPM`);
+  lines.push(`Tuning: ${tuning.join(" ")}   Capo: ${(track.capo ?? tab.capo) || "none"}   Key: ${tab.key}   ${tab.bpm} BPM`);
   lines.push("");
 
   for (const section of track.sections) {
     lines.push(`[${section.name}]`);
     const rows: string[] = Array.from({ length: stringCount }, (_, i) => {
-      const label = tab.tuning[stringCount - 1 - i]!.replace(/\d+$/, "");
+      const label = tuning[stringCount - 1 - i]!.replace(/\d+$/, "");
       return `${label}|`;
     });
     const pmRow: string[] = ["  "];
