@@ -76,6 +76,22 @@ export function fretFreq(tuning: string[], stringIndex: number, fret: number): n
   return open * Math.pow(2, fret / 12);
 }
 
+/** Fret numbers in a chart are above the capo. Capo 2, fret 0 sounds as fret 2. */
+export function soundingFret(fret: number, capo = 0): number {
+  return fret + (capo > 0 ? capo : 0);
+}
+
+/**
+ * How many 16th-notes fit in one second.
+ * In 4/4 and 3/4, `bpm` is the quarter note.
+ * In 6/8, 9/8, and 12/8, `bpm` is the dotted quarter.
+ */
+export function sixteenthsPerSecond(bpm: number, timeSig: [number, number]): number {
+  const [beats, division] = timeSig;
+  const compound = division === 8 && beats > 0 && beats % 3 === 0;
+  return (bpm / 60) * (compound ? 6 : 4);
+}
+
 export function midiFromFreq(freq: number): number {
   return 69 + 12 * Math.log2(freq / 440);
 }

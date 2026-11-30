@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { prefixRewrite, previewPathPrefix } from "./preview-path-prefix.ts";
+import { prefixPath, prefixRewrite, previewPathPrefix } from "./preview-path-prefix.ts";
 
 const PORT = "/hds-up68yqz8egcm-6014-7b575";
 
@@ -17,6 +17,13 @@ describe("previewPathPrefix", () => {
     assert.equal(previewPathPrefix("preview.grokgsac.com", "/about"), undefined);
     assert.equal(previewPathPrefix("preview.grokgsac.com", "/hds-abc-web-x1/"), undefined);
     assert.equal(previewPathPrefix("preview.grokgsac.com", `${PORT}.js`), undefined);
+  });
+});
+
+describe("prefixPath", () => {
+  it("prefixes API paths on a path-based preview host", () => {
+    assert.equal(prefixPath("/api/search?q=everlong", "preview.grokgsac.com", `${PORT}/`), `${PORT}/api/search?q=everlong`);
+    assert.equal(prefixPath("/api/search", "localhost", "/"), "/api/search");
   });
 });
 

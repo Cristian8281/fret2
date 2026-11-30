@@ -16,7 +16,7 @@ Then open the local URL Vite prints (this project is set to port 8080).
 ## What you get
 
 - Search and open charts
-- Generate a tab from a pasted link
+- Read a title from a YouTube or Spotify link
 - Tuner and metronome
 - Tone patches
 - Tab marks / chord shapes

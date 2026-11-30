@@ -1,5 +1,5 @@
 import type { SongTab, TabCol } from "./types";
-import { fretFreq } from "./music";
+import { fretFreq, sixteenthsPerSecond, soundingFret } from "./music";
 
 export type PlayHead = {
   colIndex: number;
@@ -69,7 +69,7 @@ export class TabPlayerEngine {
     if (!cols.length || !this.ctx || !this.master) return;
     this.playing = true;
     this.colIndex = opts.startCol ?? this.colIndex;
-    const sixteenthsPerSec = (opts.tempo / 60) * (tab.timeSig[1] === 8 ? 2 : 4);
+    const sixteenthsPerSec = sixteenthsPerSecond(opts.tempo, tab.timeSig);
 
     const step = () => {
       if (!this.playing || !this.ctx || !this.master) return;
@@ -88,8 +88,8 @@ export class TabPlayerEngine {
       if (track && !track.muted) {
         for (const n of col.n) {
           if (n.t?.includes("x")) continue;
-          const f = fretFreq(tab.tuning, n.s, n.f);
-          const target = n.bTo !== undefined ? fretFreq(tab.tuning, n.s, n.bTo) : f;
+          const f = fretFreq(tab.tuning, n.s, soundingFret(n.f, tab.capo));
+          const target = n.bTo !== undefined ? fretFreq(tab.tuning, n.s, soundingFret(n.bTo, tab.capo)) : f;
           pluck(this.ctx, this.master, n.t?.includes("b") ? (f + target) / 2 : f, now, dur * 0.92, !!n.t?.includes("pm"));
         }
       }

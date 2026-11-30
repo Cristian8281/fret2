@@ -8,7 +8,10 @@ import { formatTuning } from "@/lib/fretforge/music";
 import { FretMark } from "@/components/fretforge/logo";
 import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
 import { StageSpinner } from "@/components/fretforge/stage-spinner";
-import { titleFromMediaLink, openFromQuery } from "@/lib/fretforge/open-song";
+import { openFromQuery } from "@/lib/fretforge/open-song";
+import { slugify } from "@/lib/fretforge/music";
+import type { SongHit } from "@/lib/fretforge/song-index";
+import { withPreviewPrefix } from "@/lib/preview-path-prefix";
 import { findTab, loadRecent } from "@/lib/fretforge/storage";
 import type { SongTab } from "@/lib/fretforge/types";
 
@@ -34,16 +37,50 @@ function Home() {
   const [link, setLink] = useState("");
   const [linkStatus, setLinkStatus] = useState("");
 
-  function openQuery(query: string) {
+  function openHit(hit: SongHit) {
+    if (hit.slug) {
+      void navigate({ to: "/tab/$slug", params: { slug: hit.slug } });
+      return;
+    }
+    const slug = slugify(`${hit.title} ${hit.artist}`) || "song";
+    void navigate({
+      to: "/tab/$slug",
+      params: { slug },
+      search: { title: hit.title, artist: hit.artist, ...(hit.mbid ? { mbid: hit.mbid } : {}) },
+    });
+  }
+
+  async function openQuery(query: string) {
     const text = query.trim();
     if (!text) return;
     const opened = openFromQuery(text);
-    void navigate({ to: "/tab/$slug", params: { slug: opened.slug } });
+    if (opened.tab) {
+      void navigate({ to: "/tab/$slug", params: { slug: opened.tab.slug } });
+      return;
+    }
+    try {
+      const res = await fetch(withPreviewPrefix(`/api/search?q=${encodeURIComponent(text)}`));
+      if (res.ok) {
+        const body = (await res.json()) as { results?: SongHit[] };
+        const top = body.results?.[0];
+        if (top) {
+          openHit(top);
+          return;
+        }
+      }
+    } catch {
+      /* the slug page still opens */
+    }
+    void navigate({
+      to: "/tab/$slug",
+      params: { slug: opened.slug },
+      search: { title: text },
+    });
   }
 
   function go(e: React.FormEvent) {
     e.preventDefault();
-    openQuery(q);
+    void openQuery(q);
   }
 
   async function fromLink(e: React.FormEvent) {
@@ -51,7 +88,16 @@ function Home() {
     const raw = link.trim();
     if (!raw) return;
     setLinkStatus("Reading the title…");
-    const title = await titleFromMediaLink(raw);
+    let title = raw;
+    try {
+      const res = await fetch(withPreviewPrefix(`/api/media-title?url=${encodeURIComponent(raw)}`));
+      if (res.ok) {
+        const body = (await res.json()) as { title?: string };
+        if (body.title) title = body.title;
+      }
+    } catch {
+      title = raw;
+    }
     setLinkStatus("");
     setQ(title);
     openQuery(title);
@@ -66,7 +112,8 @@ function Home() {
             <SongSearch
               value={q}
               onChange={setQ}
-              onSubmitQuery={openQuery}
+              onSubmitQuery={(query) => void openQuery(query)}
+              onPick={openHit}
               dark
               inputClassName="h-11 w-full rounded-sm border border-white/25 bg-black px-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-white"
             />

@@ -52,6 +52,15 @@ export type TabComment = {
   at: string;
 };
 
+export const ACCURACY = ["verified", "partly-verified", "needs-review"] as const;
+export type AccuracyStatus = (typeof ACCURACY)[number];
+
+export const ACCURACY_LABEL: Record<AccuracyStatus, string> = {
+  verified: "Verified",
+  "partly-verified": "Partly verified",
+  "needs-review": "Needs review",
+};
+
 export type SongTab = {
   id: string;
   slug: string;
@@ -70,6 +79,10 @@ export type SongTab = {
   featured?: boolean;
   source: "catalog" | "generated" | "user";
   excerpt?: boolean;
+  /** Checked against the record. Absent on user charts. */
+  accuracy?: AccuracyStatus;
+  /** What was checked, and which parts are not written. */
+  accuracyNote?: string;
   tracks: TabTrack[];
   comments: TabComment[];
   license?: string;
