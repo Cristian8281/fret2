@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-dvh text-fg">
-      <header className="sticky top-0 z-40 border-b border-border bg-bg/80">
+      <header className="sticky top-0 z-40 border-b border-border bg-bg/80 print:hidden">
         <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-3 items-center px-4 py-2">
           {pathname === "/" ? (
             <span />
@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
       <div className="relative z-10">
         <main>{children}</main>
-        <footer className="border-t border-border bg-bg/80">
+        <footer className="border-t border-border bg-bg/80 print:hidden">
           <div className="mx-auto max-w-6xl px-4 py-6 text-xs text-subtle">
             fret<sup>2</sup>.
           </div>

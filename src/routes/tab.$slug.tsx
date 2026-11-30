@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Pause, Play, Star } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
+import { PlayerRow, type PlayerView } from "@/components/fretforge/player-row";
 import { TabStaff } from "@/components/fretforge/tab-staff";
 import { StageSpinner } from "@/components/fretforge/stage-spinner";
 import { TabPlayerEngine } from "@/lib/fretforge/audio";
@@ -38,9 +38,8 @@ function TabPage() {
   const [tab, setTab] = useState<SongTab | undefined>(catalogHit);
   const engine = useRef(new TabPlayerEngine());
   const [playing, setPlaying] = useState(false);
-  const [tempo, setTempo] = useState(tab?.bpm ?? 100);
+  const [speed, setSpeed] = useState(100);
   const [col, setCol] = useState(-1);
-  const [ascii, setAscii] = useState(false);
   const [loop, setLoop] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const [stackParts, setStackParts] = useState(false);
@@ -52,6 +51,12 @@ function TabPage() {
   const [solo, setSolo] = useState<number | null>(null);
   const [muted, setMuted] = useState<number[]>([]);
   const [tones, setTones] = useState<Record<string, GuitarTone>>({});
+  const [view, setView] = useState<PlayerView>("tab");
+  const [countIn, setCountIn] = useState(false);
+  const [countBeat, setCountBeat] = useState<number | null>(null);
+  const [metronome, setMetronome] = useState(false);
+  const [clicks, setClicks] = useState(0);
+  const counting = useRef(false);
 
   useEffect(() => {
     let cancel = false;
@@ -71,7 +76,7 @@ function TabPage() {
       setTab(next);
       setDrafting(false);
       setWiki(versionsFor(next.title, next.artist));
-      setTempo(next.bpm);
+      setSpeed(100);
       setFav(loadFavorites().includes(next.id));
       setSectionIndex(null);
       setMuted(next.tracks.flatMap((track, i) => (track.muted ? [i] : [])));
@@ -91,7 +96,7 @@ function TabPage() {
       .then((body: { tab?: SongTab } | null) => {
         if (cancel || !body?.tab) return;
         setTab(body.tab);
-        setTempo(body.tab.bpm);
+        setSpeed(100);
         setSectionIndex(null);
         setDrafting(false);
       })
@@ -104,7 +109,26 @@ function TabPage() {
     };
   }, [slug, catalogHit, v, searchTitle, searchArtist, mbid]);
 
-  const asciiText = useMemo(() => (tab ? tabToAscii(tab, trackIndex) : ""), [tab, trackIndex]);
+  const tempoNow = Math.round(((tab?.bpm ?? 100) * speed) / 100);
+  const countBeats = tab?.timeSig[0] || 4;
+
+  useEffect(() => {
+    if (!metronome) return;
+    let beat = 0;
+    let timer = 0;
+    const tick = () => {
+      if (!counting.current) {
+        void engine.current.resume().then(() => {
+          engine.current.click(beat % countBeats === 0);
+          beat += 1;
+          setClicks((n) => n + 1);
+        });
+      }
+      timer = window.setTimeout(tick, 60000 / Math.max(40, tempoNow));
+    };
+    tick();
+    return () => window.clearTimeout(timer);
+  }, [metronome, tempoNow, countBeats]);
 
   if (!tab) {
     return (
@@ -139,15 +163,25 @@ function TabPage() {
     };
   }
 
-  async function start(next?: { tempo?: number; tones?: Record<string, GuitarTone> }) {
+  async function start(next?: {
+    tempo?: number;
+    tones?: Record<string, GuitarTone>;
+    muted?: number[];
+    solo?: number | null;
+    loop?: boolean;
+  }) {
     const hasNotes = song.tracks.some((track) => track.sections.some((section) => section.cols.some((column) => column.n.length)));
     if (!hasNotes) return;
-    const tempoNow = next?.tempo ?? tempo;
+    const tempoPlay = next?.tempo ?? tempoNow;
+    const toneMap = next?.tones ?? tones;
+    const muteList = next?.muted ?? muted;
+    const soloIndex = next?.solo === undefined ? solo : next.solo;
+    const loopNow = next?.loop ?? loop;
     setPlaying(true);
-    await engine.current.play(performed(next?.tones ?? tones, muted, solo), {
-      tempo: tempoNow,
+    await engine.current.play(performed(toneMap, muteList, soloIndex), {
+      tempo: tempoPlay,
       trackIndex,
-      loop,
+      loop: loopNow,
       sectionIndex,
       startCol: col >= 0 ? col : 0,
     });
@@ -155,12 +189,73 @@ function TabPage() {
   }
 
   async function togglePlay() {
-    if (playing) {
+    if (playing || counting.current) {
+      counting.current = false;
       engine.current.stop();
       setPlaying(false);
+      setCountBeat(null);
       return;
     }
+    if (countIn) {
+      counting.current = true;
+      await engine.current.resume();
+      const wait = 60000 / Math.max(40, tempoNow);
+      for (let i = 0; i < countBeats; i += 1) {
+        if (!counting.current) return;
+        setCountBeat(countBeats - i);
+        engine.current.click(i === 0);
+        setClicks((n) => n + 1);
+        await new Promise((resolve) => window.setTimeout(resolve, wait));
+      }
+      if (!counting.current) return;
+      counting.current = false;
+      setCountBeat(null);
+    }
     await start();
+  }
+
+  const chordTrack = song.tracks.findIndex((item) => /chord/i.test(item.name));
+  const staffTrack = view === "chords" && chordTrack >= 0 ? chordTrack : trackIndex;
+  const shown = song.tracks[staffTrack] ?? viewTrack;
+  const currentTone = shown ? (tones[shown.id] ?? trackTone(song, shown)) : "clean";
+
+  function chooseTone(nextTone: GuitarTone) {
+    const next = Object.fromEntries(song.tracks.map((track) => [track.id, nextTone]));
+    setTones(next);
+    if (playing) void start({ tones: next });
+  }
+
+  function chooseSpeed(nextSpeed: number) {
+    setSpeed(nextSpeed);
+    if (playing) void start({ tempo: Math.round((song.bpm * nextSpeed) / 100) });
+  }
+
+  function chooseLoop(nextLoop: boolean) {
+    setLoop(nextLoop);
+    if (playing) void start({ loop: nextLoop });
+  }
+
+  function muteTrack(index: number) {
+    const next = muted.includes(index) ? muted.filter((n) => n !== index) : [...muted, index];
+    setMuted(next);
+    if (playing) void start({ muted: next });
+  }
+
+  function soloTrack(index: number) {
+    const next = solo === index ? null : index;
+    setSolo(next);
+    if (playing) void start({ solo: next });
+  }
+
+  function chooseView(next: PlayerView) {
+    setView(next);
+    if (next === "chords") {
+      const chord = song.tracks.findIndex((track) => /chord/i.test(track.name));
+      if (chord >= 0) {
+        setTrackIndex(chord);
+        setStackParts(false);
+      }
+    }
   }
 
   return (
@@ -181,20 +276,10 @@ function TabPage() {
             <Link
               to="/transcribe"
               search={{ q: `${tab.title} ${tab.artist}` }}
-              className="inline-flex h-11 items-center rounded-md bg-amber px-4 text-sm text-bg no-underline"
+              className="inline-flex h-11 items-center rounded-md border border-border px-4 text-sm text-fg no-underline"
             >
               Transcribe
             </Link>
-            <button
-              type="button"
-              className="inline-flex h-11 items-center rounded-md border border-border px-4 text-sm"
-              onClick={() => {
-                localStorage.setItem("fretforge.pending-tab", JSON.stringify(tab));
-                void window.location.assign(`/submit?title=${encodeURIComponent(tab.title)}&artist=${encodeURIComponent(tab.artist)}&slug=${encodeURIComponent(tab.slug)}`);
-              }}
-            >
-              Correct
-            </button>
             <Link
               to="/workshop"
               search={{ id: tab.id }}
@@ -202,20 +287,6 @@ function TabPage() {
             >
               Refine
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                if (!user) {
-                  void window.location.assign("/login");
-                  return;
-                }
-                setFav(toggleFavorite(tab.id).includes(tab.id));
-              }}
-              className="inline-flex h-11 items-center gap-2 rounded-md border border-border px-4 text-sm"
-            >
-              <Star className="size-4" fill={fav ? "var(--ff-amber)" : "none"} />
-              {fav ? "Saved" : "Save"}
-            </button>
           </div>
         </div>
 
@@ -272,155 +343,115 @@ function TabPage() {
         </section> : null}
 
         <div className="mt-6 wood-panel rounded-xl p-3 md:p-4">
-          <div className="mb-3 flex flex-wrap gap-2">
-            {tab.tracks.map((t, i) => (
-              <div key={t.id} className="flex max-w-full flex-wrap items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTrackIndex(i);
-                    setStackParts(false);
-                    setSectionIndex(null);
-                  }}
-                  className={
-                    !stackParts && trackIndex === i
-                      ? "rounded-sm bg-amber px-3 py-2 text-xs text-bg"
-                      : "rounded-sm border border-border px-3 py-2 text-xs text-muted"
-                  }
-                >
-                  {t.name}
-                </button>
-                <button
-                  type="button"
-                  className="rounded-sm border border-border px-2 py-2 text-[10px] text-muted"
-                  onClick={() => setMuted((curr) => (curr.includes(i) ? curr.filter((n) => n !== i) : [...curr, i]))}
-                >
-                  {muted.includes(i) ? "Unmute" : "Mute"}
-                </button>
-                <button
-                  type="button"
-                  className="rounded-sm border border-border px-2 py-2 text-[10px] text-muted"
-                  onClick={() => setSolo((curr) => (curr === i ? null : i))}
-                >
-                  {solo === i ? "Unsolo" : "Solo"}
-                </button>
-                {(["acoustic", "clean", "distorted"] as const).map((tone) => (
-                  <button
-                    key={tone}
-                    type="button"
-                    aria-label={`${t.name} ${tone}`}
-                    aria-pressed={(tones[t.id] ?? trackTone(song, t)) === tone}
-                    onClick={() => {
-                      const next = { ...tones, [t.id]: tone };
-                      setTones(next);
-                      if (playing) void start({ tones: next });
-                    }}
-                    className={
-                      (tones[t.id] ?? trackTone(song, t)) === tone
-                        ? "h-11 rounded-sm bg-amber px-3 text-xs text-bg"
-                        : "h-11 rounded-sm border border-border px-3 text-xs text-muted"
-                    }
-                  >
-                    {tone === "clean" ? "Clean" : tone === "distorted" ? "Distorted" : "Acoustic"}
-                  </button>
+          <PlayerRow
+            song={song}
+            trackIndex={staffTrack}
+            view={view}
+            onView={chooseView}
+            fav={fav}
+            onFav={() => {
+              if (!user) {
+                void window.location.assign("/login");
+                return;
+              }
+              setFav(toggleFavorite(tab.id).includes(tab.id));
+            }}
+            onEdit={() => {
+              localStorage.setItem("fretforge.pending-tab", JSON.stringify(tab));
+              void window.location.assign(
+                `/submit?title=${encodeURIComponent(tab.title)}&artist=${encodeURIComponent(tab.artist)}&slug=${encodeURIComponent(tab.slug)}`,
+              );
+            }}
+            playing={playing}
+            onPlay={() => void togglePlay()}
+            speed={speed}
+            tempo={tempoNow}
+            onSpeed={chooseSpeed}
+            loop={loop}
+            onLoop={chooseLoop}
+            tone={currentTone}
+            onTone={chooseTone}
+            muted={muted}
+            solo={solo}
+            onMuteTrack={muteTrack}
+            onSoloTrack={soloTrack}
+            onSelectTrack={(index) => {
+              setTrackIndex(index);
+              setStackParts(false);
+              setSectionIndex(null);
+              setCol(0);
+              if (view === "chords" && !/chord/i.test(song.tracks[index]?.name ?? "")) setView("tab");
+            }}
+            stackParts={stackParts}
+            onStackParts={setStackParts}
+            countIn={countIn}
+            onCountIn={setCountIn}
+            countBeat={countBeat}
+            countBeats={countBeats}
+            metronome={metronome}
+            onMetronome={setMetronome}
+            onExport={() => {
+              const text = tabToAscii(song, staffTrack);
+              const blob = new Blob([text], { type: "text/plain" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = `${song.slug}.txt`;
+              link.click();
+              URL.revokeObjectURL(url);
+            }}
+            onPrint={() => window.print()}
+            legend={legend}
+            onLegend={setLegend}
+            sectionIndex={sectionIndex}
+            onSection={(index) => {
+              setSectionIndex(index);
+              setCol(0);
+            }}
+            clicks={clicks}
+            onAddNote={(text) => {
+              const next = {
+                ...tab,
+                comments: [...tab.comments, { author: "You", text, at: new Date().toISOString().slice(0, 10) }],
+              };
+              saveUserTab(next);
+              setTab(next);
+            }}
+          />
+          {view === "chords" && chordTrack < 0 ? (
+            <p className="mt-3 text-xs text-subtle">This chart has no chord track. The guitar tab is still below.</p>
+          ) : null}
+          <div className="mt-3">
+            {stackParts && view !== "chords" ? (
+              <div className="grid gap-4">
+                {tab.tracks.map((item, index) => (
+                  <div key={item.id}>
+                    <p className="mb-2 text-xs tracking-widest text-amber uppercase">{item.name}</p>
+                    <TabStaff
+                      tab={played}
+                      trackIndex={index}
+                      sectionIndex={sectionIndex}
+                      activeCol={trackIndex === index ? col : -1}
+                      onColClick={setCol}
+                      notation={view === "staff"}
+                    />
+                  </div>
                 ))}
               </div>
-            ))}
-            {tab.tracks.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => setStackParts(true)}
-                className={stackParts ? "rounded-sm bg-amber px-3 py-2 text-xs text-bg" : "rounded-sm border border-border px-3 py-2 text-xs text-muted"}
-              >
-                All parts
-              </button>
-            ) : null}
-          </div>
-          <div className="mb-3 flex flex-wrap gap-2">
-            {(viewTrack?.sections ?? []).map((section, i) => (
-              <button
-                key={`${section.name}-${i}`}
-                type="button"
-                onClick={() => {
-                  setSectionIndex(i);
-                  setCol(0);
-                }}
-                className={
-                  sectionIndex === i
-                    ? "rounded-sm bg-amber px-3 py-2 text-xs text-bg"
-                    : "rounded-sm border border-border px-3 py-2 text-xs text-muted"
-                }
-              >
-                {section.name}
-                {section.accuracy ? ` · ${ACCURACY_LABEL[section.accuracy]}` : ""}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setSectionIndex(null)}
-              className={
-                sectionIndex === null
-                  ? "rounded-sm bg-amber px-3 py-2 text-xs text-bg"
-                  : "rounded-sm border border-border px-3 py-2 text-xs text-muted"
-              }
-            >
-              Whole song
-            </button>
-          </div>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => void togglePlay()}
-              className="inline-flex size-11 items-center justify-center rounded-md bg-amber text-bg"
-              aria-label={playing ? "Pause" : "Play"}
-            >
-              {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
-            </button>
-            <label className="flex items-center gap-2 text-xs text-muted">
-              Tempo
-              <input
-                type="range"
-                min={40}
-                max={220}
-                value={tempo}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
-                  setTempo(next);
-                  if (playing) void start({ tempo: next });
-                }}
+            ) : (
+              <TabStaff
+                tab={played}
+                trackIndex={staffTrack}
+                sectionIndex={sectionIndex}
+                activeCol={col}
+                onColClick={setCol}
+                notation={view === "staff"}
               />
-              <span className="tabular-nums text-fg">{tempo}</span>
-            </label>
-            <label className="flex items-center gap-2 text-xs text-muted">
-              <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />
-              Loop
-            </label>
-            <button type="button" onClick={() => setAscii((v) => !v)} className="rounded-sm border border-border px-3 py-2 text-xs">
-              {ascii ? "Graphical" : "ASCII"}
-            </button>
-            <button type="button" onClick={() => setLegend((v) => !v)} className="rounded-sm border border-border px-3 py-2 text-xs">
-              Legend
-            </button>
+            )}
           </div>
-          {ascii ? (
-            <pre className="overflow-x-auto rounded-md bg-bg p-4 font-mono text-xs text-fg">{asciiText}</pre>
-          ) : stackParts ? (
-            <div className="grid gap-4">
-              {tab.tracks.map((t, i) => (
-                <div key={t.id}>
-                  <p className="mb-2 text-xs uppercase tracking-wide text-amber">{t.name}</p>
-                  <TabStaff tab={played} trackIndex={i} sectionIndex={sectionIndex} activeCol={trackIndex === i ? col : -1} onColClick={setCol} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <TabStaff tab={played} trackIndex={trackIndex} sectionIndex={sectionIndex} activeCol={col} onColClick={setCol} />
-          )}
         </div>
 
-        <p className="mt-3 text-xs text-subtle">
-          Plucked string. Not the record.
-        </p>
+        <p className="mt-3 text-xs text-subtle">Plucked string. Not the record.</p>
 
         {legend ? (
           <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -432,37 +463,6 @@ function TabPage() {
             ))}
           </div>
         ) : null}
-
-        <section className="mt-6">
-          {tab.comments.length ? (
-            <div className="grid gap-3">
-              {tab.comments.map((c, i) => (
-                <div key={i} className="rounded-lg border border-border bg-surface px-4 py-3">
-                  <div className="text-xs text-subtle">
-                    {c.author} · {c.at}
-                  </div>
-                  <p className="mt-1 text-sm">{c.text}</p>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          <button
-            type="button"
-            className="mt-4 text-sm text-amber"
-            onClick={() => {
-              const text = window.prompt("Add a bench note");
-              if (!text) return;
-              const next = {
-                ...tab,
-                comments: [...tab.comments, { author: "You", text, at: new Date().toISOString().slice(0, 10) }],
-              };
-              saveUserTab(next);
-              setTab(next);
-            }}
-          >
-            Add a note
-          </button>
-        </section>
       </div>
     </AppShell>
   );

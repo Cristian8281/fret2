@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { SongTab, TabNote } from "@/lib/fretforge/types";
-import { trackTuning } from "@/lib/fretforge/tracks";
+import { fretFreq, noteFromFreq, soundingFret } from "@/lib/fretforge/music";
+import { trackCapo, trackTuning } from "@/lib/fretforge/tracks";
 
 function noteLabel(n: TabNote): string {
   if (n.t?.includes("x")) return "x";
@@ -25,6 +26,7 @@ export function TabStaff({
   onColClick,
   compact = false,
   sectionIndex = null,
+  notation = false,
 }: {
   tab: SongTab;
   trackIndex?: number;
@@ -32,6 +34,8 @@ export function TabStaff({
   onColClick?: (index: number) => void;
   compact?: boolean;
   sectionIndex?: number | null;
+  /** Pitch letters above the tab, from the chart's own frets. */
+  notation?: boolean;
 }) {
   const track = tab.tracks[trackIndex];
   const tuning = track ? trackTuning(tab, track) : tab.tuning;
@@ -40,7 +44,7 @@ export function TabStaff({
   const colW = compact ? 22 : 26;
   const rowH = compact ? 18 : 22;
   const left = 36;
-  const top = 22;
+  const top = notation ? 40 : 22;
   const perLine = compact ? 16 : 20;
 
   const cols = useMemo(() => {
@@ -68,6 +72,12 @@ export function TabStaff({
 
   if (!track) return null;
 
+  const capo = trackCapo(tab, track);
+  function pitchName(note: TabNote): string {
+    const freq = fretFreq(tuning, note.s, soundingFret(note.f, capo));
+    return noteFromFreq(freq).name;
+  }
+
   const lineH = top + strings * rowH + 26;
   const width = left + perLine * colW + 24;
   const height = Math.max(shown.length, 1) * lineH;
@@ -84,14 +94,13 @@ export function TabStaff({
   }
 
   return (
-    <div ref={scroller} className="max-h-[70vh] overflow-auto rounded-lg border border-border bg-bg-elevated">
+    <div ref={scroller} className="max-h-[70vh] overflow-auto rounded-lg border border-border bg-bg-elevated print:max-h-none print:overflow-visible">
       <svg
         width={width}
-        height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={`${tab.title} tablature`}
-        className="block max-w-full"
+        className="block h-auto max-w-full"
       >
         {shown.map(({ line: lineCols, i: li }, drawn) => {
           const yOff = drawn * lineH;
@@ -142,6 +151,17 @@ export function TabStaff({
                       opacity={active ? 0.12 : 1}
                       rx="4"
                     />
+                    {notation && col.n.length ? (
+                      <text
+                        x={x + 2}
+                        y={yOff + 16}
+                        fontSize="10"
+                        fontFamily="IBM Plex Sans, sans-serif"
+                        fill="var(--ff-amber)"
+                      >
+                        {[...new Set(col.n.map(pitchName))].join(" ")}
+                      </text>
+                    ) : null}
                     {col.n.map((n) => {
                       const row = strings - 1 - n.s;
                       const y = yOff + top + row * rowH;

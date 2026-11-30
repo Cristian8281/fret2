@@ -159,6 +159,11 @@
   .font-display {
     font-family: var(--font-display);
   }
+  @media print {
+    .ff-no-print {
+      display: none !important;
+    }
+  }
   .wood-panel {
     background: color-mix(in oklab, var(--ff-surface) 88%, black);
     border: 1px solid var(--ff-border);
