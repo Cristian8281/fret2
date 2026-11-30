@@ -1,0 +1,367 @@
+import type { GuitarTone } from "./types";
+
+export type ToneConfidence = number;
+export type ToneStatus = "verified" | "partly-verified" | "needs-review" | "contested";
+export type ToneEra = "album" | "live" | "acoustic" | "other";
+export type PlaybackFamily = "acoustic" | "clean" | "crunch" | "high-gain" | "fuzz";
+
+export type ToneSource = {
+  title: string;
+  url: string;
+  published?: string;
+  kind: "interview" | "rig-rundown" | "tech-notes" | "journalism" | "open-capture" | "our-setting";
+  note?: string;
+};
+
+export type KnobSet = Record<string, number>;
+
+export type ChainItem = {
+  order: number;
+  role:
+    | "guitar"
+    | "wah"
+    | "od"
+    | "dist"
+    | "fuzz"
+    | "chorus"
+    | "flanger"
+    | "delay"
+    | "reverb"
+    | "comp"
+    | "gate"
+    | "wireless"
+    | "amp"
+    | "cab"
+    | "mic"
+    | "other";
+  name: string;
+  on: boolean;
+  settings?: KnobSet;
+  settingNotes?: string;
+};
+
+export type Rig = {
+  guitar?: string;
+  pickup?: string;
+  volume?: string;
+  amp?: string;
+  cab?: string;
+  mic?: string;
+  chain: ChainItem[];
+  notes?: string;
+};
+
+/** Our playback settings. Not a claim that the record used these numbers. */
+export type PlaybackPatch = {
+  family: PlaybackFamily;
+  gain: number;
+  bass: number;
+  mid: number;
+  treble: number;
+  presence?: number;
+  tightness?: number;
+  compression?: number;
+  chorus?: number;
+  delay?: number;
+  reverb?: number;
+  loFi?: number;
+  irId?: string;
+  namId?: string;
+};
+
+export type SongTone = {
+  type: "song_tone";
+  song_slug: string;
+  part_id: string;
+  section_ids: string[];
+  era: ToneEra;
+  tuning_link?: string;
+  rig: Rig;
+  playback: PlaybackPatch;
+  confidence: ToneConfidence;
+  status: ToneStatus;
+  sources: ToneSource[];
+  disagreements?: string;
+};
+
+export type ToneChoice = "original" | GuitarTone;
+
+const EVERLONG_SOURCE: ToneSource = {
+  title: "The guitar gear used on Foo Fighters' The Colour and the Shape",
+  url: "https://guitar.com/features/artist-rigs/the-guitar-gear-used-on-the-foo-fighters-the-colour-and-the-shape/",
+  published: "2025-11-06",
+  kind: "journalism",
+  note: "Earnie Bailey's session notes: Grohl tracked most of the album through a Fender ToneMaster. Song-by-song pedal use was not confirmed.",
+};
+
+const VIG_SOURCE: ToneSource = {
+  title: "Kurt Cobain's guitars, amps and pedals",
+  url: "https://www.guitarworld.com/features/the-definitive-kurt-cobain-gear-guide",
+  published: "2021-02-17",
+  kind: "interview",
+  note: "Butch Vig names the Small Clone on Come As You Are. The Big Muff comment in the same piece is about Lithium.",
+};
+
+const NEVERMIND_SOURCE: ToneSource = {
+  title: "The humble gear used by Kurt Cobain on Nirvana's Nevermind",
+  url: "https://guitar.com/features/artist-rigs/the-humble-gear-used-by-kurt-cobain-on-nirvana-nevermind/",
+  published: "2024-01-09",
+  kind: "journalism",
+  note: "Cites Vig: the AC30 covered most of the album's clean parts. The body used on this song is not locked down.",
+};
+
+const BACK_RHYTHM_SOURCE: ToneSource = {
+  title: "The gear used by Angus Young and Malcolm Young on AC/DC's Back in Black",
+  url: "https://guitar.com/features/artist-rigs/the-gear-used-by-angus-young-malcolm-young-on-ac-dc-back-in-black/",
+  published: "2023-10-05",
+  kind: "journalism",
+  note: "Malcolm's Jet Firebird into a Super Bass; Angus's SG into Super Lead and JTM50, with the SVDS in the studio.",
+};
+
+const BACK_MALCOLM_SOURCE: ToneSource = {
+  title: "Malcolm Young's guitar gear",
+  url: "https://www.guitarworld.com/features/malcolm-youngs-guitar-gear-how-the-acdc-great-perfected-high-voltage-rock-n-roll-tone",
+  published: "2020-08-26",
+  kind: "journalism",
+  note: "Bridge Filter'Tron, tone controls bypassed. The printed bass/mid/treble ballpark is the magazine's, not a quoted Malcolm setting.",
+};
+
+function row(partial: Omit<SongTone, "type" | "era"> & { era?: ToneEra }): SongTone {
+  return { type: "song_tone", era: partial.era ?? "album", ...partial };
+}
+
+export const SONG_TONES: SongTone[] = [
+  row({
+    song_slug: "everlong",
+    part_id: "rhythm",
+    section_ids: ["Intro", "Quiet bridge"],
+    tuning_link: "DROP_D",
+    rig: {
+      guitar: "Humbucker or mini-humbucker studio guitar. A Trini Lopez is the best-supported Grohl guitar of this era, not proven on this song.",
+      amp: "Fender ToneMaster-style clean platform, volume rolled back",
+      chain: [
+        { order: 1, role: "guitar", name: "Studio humbucker guitar", on: true },
+        { order: 2, role: "amp", name: "ToneMaster-style clean", on: true, settingNotes: "Little or no dirt" },
+        { order: 3, role: "reverb", name: "Small room", on: true },
+      ],
+      notes: "Album amp is sourced. The dull, quieter intro is judged by ear.",
+    },
+    playback: { family: "clean", gain: 2.5, bass: 5, mid: 6, treble: 4.5, compression: 4, reverb: 2, delay: 0, chorus: 0, loFi: 4 },
+    confidence: 0.62,
+    status: "needs-review",
+    sources: [EVERLONG_SOURCE],
+    disagreements: "Exact guitar is unproven. How much of the dull intro is the amp, the guitar volume, or the mix is not settled.",
+  }),
+  row({
+    song_slug: "everlong",
+    part_id: "rhythm",
+    section_ids: ["Verse 1", "Verse 2", "Pre-chorus", "Pre-chorus 2"],
+    tuning_link: "DROP_D",
+    rig: {
+      guitar: "Same studio guitar as the intro",
+      amp: "ToneMaster with more gain, mid-forward, not a scooped modern amp",
+      chain: [
+        { order: 1, role: "guitar", name: "Studio humbucker guitar", on: true },
+        { order: 2, role: "od", name: "Light overdrive, only if the clean channel cannot get there", on: false },
+        { order: 3, role: "amp", name: "ToneMaster-style crunch", on: true },
+      ],
+    },
+    playback: { family: "crunch", gain: 5, bass: 5, mid: 6.5, treble: 5.5, presence: 5, compression: 2, reverb: 2, loFi: 0, chorus: 0, delay: 0 },
+    confidence: 0.7,
+    status: "needs-review",
+    sources: [EVERLONG_SOURCE],
+    disagreements: "A Rat in front of the amp is possible and not confirmed on this song.",
+  }),
+  row({
+    song_slug: "everlong",
+    part_id: "rhythm",
+    section_ids: ["Chorus", "Chorus 2", "Final chorus", "Outro"],
+    tuning_link: "DROP_D",
+    rig: {
+      guitar: "Same studio guitar, volume up",
+      amp: "Same mid-forward stack, more saturation",
+      chain: [
+        { order: 1, role: "guitar", name: "Studio humbucker guitar", on: true },
+        { order: 2, role: "amp", name: "ToneMaster-style crunch", on: true },
+      ],
+    },
+    playback: { family: "crunch", gain: 6, bass: 5, mid: 6.5, treble: 6, presence: 5.5, reverb: 2, chorus: 0, delay: 0, loFi: 0 },
+    confidence: 0.68,
+    status: "needs-review",
+    sources: [EVERLONG_SOURCE],
+  }),
+  row({
+    song_slug: "everlong",
+    part_id: "lead",
+    section_ids: ["Intro"],
+    tuning_link: "DROP_D",
+    rig: {
+      amp: "Same amp family, more drive, sitting behind the clean figure",
+      chain: [{ order: 1, role: "amp", name: "ToneMaster-style crunch", on: true }],
+    },
+    playback: { family: "crunch", gain: 6, bass: 4.5, mid: 6, treble: 6, loFi: 2, reverb: 1, chorus: 0, delay: 0 },
+    confidence: 0.55,
+    status: "needs-review",
+    sources: [EVERLONG_SOURCE],
+  }),
+  row({
+    song_slug: "everlong",
+    part_id: "lead",
+    section_ids: ["Verse 1", "Verse 2", "Pre-chorus", "Pre-chorus 2", "Chorus", "Chorus 2", "Final chorus", "Outro"],
+    tuning_link: "DROP_D",
+    rig: {
+      amp: "Mid-forward rock amp, not a metal stack",
+      chain: [{ order: 1, role: "amp", name: "ToneMaster-style crunch", on: true }],
+    },
+    playback: { family: "crunch", gain: 6.5, bass: 4.5, mid: 6, treble: 6.5, presence: 6, delay: 1, reverb: 2, chorus: 0, loFi: 0 },
+    confidence: 0.68,
+    status: "needs-review",
+    sources: [EVERLONG_SOURCE],
+  }),
+  row({
+    song_slug: "everlong",
+    part_id: "lead",
+    section_ids: ["Quiet bridge"],
+    tuning_link: "DROP_D",
+    rig: {
+      amp: "Almost clean, then the part builds back toward the chorus",
+      chain: [{ order: 1, role: "amp", name: "ToneMaster-style clean", on: true }],
+    },
+    playback: { family: "clean", gain: 3, bass: 5, mid: 6, treble: 5, loFi: 3, reverb: 2, chorus: 0, delay: 0 },
+    confidence: 0.6,
+    status: "needs-review",
+    sources: [EVERLONG_SOURCE],
+    disagreements: "The quiet drop and the rebuild share one section, so this patch starts clean rather than ramping inside the section.",
+  }),
+  row({
+    song_slug: "come-as-you-are",
+    part_id: "riff",
+    section_ids: ["Intro", "Verse", "Chorus", "Bridge", "Outro"],
+    tuning_link: "HALF",
+    rig: {
+      guitar: "Mustang or Jaguar with a humbucker. Which body is not locked to this song.",
+      amp: "Fairly clean. An AC30 is the best-supported clean amp on Nevermind; a Mesa and a Bassman were also in the room.",
+      chain: [
+        { order: 1, role: "chorus", name: "EHX Small Clone", on: true, settingNotes: "Depth high, rate moderate. Our chorus knob is not a quoted setting." },
+        { order: 2, role: "dist", name: "Boss DS-1", on: false, settingNotes: "Off or barely used on this watery layer." },
+        { order: 3, role: "amp", name: "Vox AC30, likely", on: true },
+      ],
+    },
+    playback: { family: "clean", gain: 3, bass: 5, mid: 5.5, treble: 6, compression: 3, chorus: 7, delay: 0, reverb: 2, loFi: 0 },
+    confidence: 0.9,
+    status: "verified",
+    sources: [VIG_SOURCE, NEVERMIND_SOURCE],
+    disagreements: "Verified fact is the Small Clone on this song. The amp and the guitar body are less certain and are not claimed as verified.",
+  }),
+  row({
+    song_slug: "come-as-you-are",
+    part_id: "high",
+    section_ids: ["Intro"],
+    tuning_link: "HALF",
+    rig: {
+      amp: "Same watery clean platform, a little thinner",
+      chain: [
+        { order: 1, role: "chorus", name: "EHX Small Clone", on: true },
+        { order: 2, role: "amp", name: "Clean amp", on: true },
+      ],
+    },
+    playback: { family: "clean", gain: 2.5, bass: 4.5, mid: 5, treble: 6.5, chorus: 6, reverb: 2, delay: 0, loFi: 0 },
+    confidence: 0.55,
+    status: "needs-review",
+    sources: [VIG_SOURCE],
+  }),
+  row({
+    song_slug: "come-as-you-are",
+    part_id: "high",
+    section_ids: ["Verse", "Chorus", "Bridge", "Outro"],
+    tuning_link: "HALF",
+    rig: {
+      amp: "Same platform, chorus left on",
+      chain: [
+        { order: 1, role: "chorus", name: "EHX Small Clone", on: true },
+        { order: 2, role: "amp", name: "Clean amp", on: true },
+      ],
+    },
+    playback: { family: "clean", gain: 3, bass: 4.5, mid: 5, treble: 6.5, chorus: 6, reverb: 2, delay: 0, loFi: 0 },
+    confidence: 0.55,
+    status: "needs-review",
+    sources: [VIG_SOURCE],
+  }),
+  row({
+    song_slug: "back-in-black",
+    part_id: "rhythm",
+    section_ids: ["*"],
+    tuning_link: "STD",
+    rig: {
+      guitar: "1963 Gretsch Jet Firebird, bridge Filter'Tron",
+      amp: "1971 Marshall Super Bass",
+      cab: "Marshall 4x12, G12-65",
+      chain: [
+        { order: 1, role: "guitar", name: "Gretsch Jet Firebird", on: true },
+        { order: 2, role: "amp", name: "Marshall Super Bass", on: true },
+        { order: 3, role: "cab", name: "Marshall 4x12", on: true },
+      ],
+      notes: "No wireless and no pedals of note. Malcolm did not use the SVDS.",
+    },
+    playback: { family: "crunch", gain: 5.5, bass: 3.5, mid: 4, treble: 7, presence: 6, compression: 1, chorus: 0, delay: 0, reverb: 1 },
+    confidence: 0.9,
+    status: "verified",
+    sources: [BACK_RHYTHM_SOURCE, BACK_MALCOLM_SOURCE],
+    disagreements: "Gear identity is well sourced. The knob numbers are our starting point, eased from a magazine ballpark, not a quoted Malcolm setting.",
+  }),
+  row({
+    song_slug: "back-in-black",
+    part_id: "lead",
+    section_ids: ["*"],
+    tuning_link: "STD",
+    rig: {
+      guitar: "1967 or 1971 Gibson SG, bridge pickup",
+      amp: "Marshall 1959 Super Lead and/or JTM50",
+      cab: "Marshall 4x12, G12-65",
+      chain: [
+        { order: 1, role: "guitar", name: "Gibson SG", on: true },
+        { order: 2, role: "wireless", name: "Schaffer-Vega Diversity System", on: true, settingNotes: "Treated here as a little compression, not a modern dry wireless." },
+        { order: 3, role: "amp", name: "Marshall Super Lead", on: true },
+      ],
+    },
+    playback: { family: "crunch", gain: 6.5, bass: 4, mid: 6.5, treble: 6.5, presence: 7, compression: 3, delay: 0, reverb: 1.5, chorus: 0 },
+    confidence: 0.88,
+    status: "verified",
+    sources: [BACK_RHYTHM_SOURCE],
+    disagreements: "Which SG played which overdub is not settled. Playback knobs are ours.",
+  }),
+];
+
+export function songHasResearch(slug: string): boolean {
+  return SONG_TONES.some((row) => row.song_slug === slug);
+}
+
+export function songToneFor(slug: string, partId: string, sectionName: string): SongTone | undefined {
+  const rows = SONG_TONES.filter((row) => row.song_slug === slug && row.part_id === partId);
+  return rows.find((row) => row.section_ids.includes(sectionName)) ?? rows.find((row) => row.section_ids.includes("*"));
+}
+
+export function patchForChoice(choice: GuitarTone): PlaybackPatch {
+  if (choice === "acoustic") {
+    return { family: "acoustic", gain: 2, bass: 5, mid: 5, treble: 6, presence: 4, compression: 1, chorus: 0, delay: 0, reverb: 3, loFi: 0 };
+  }
+  if (choice === "clean") {
+    return { family: "clean", gain: 3, bass: 5, mid: 5, treble: 6, presence: 5, compression: 2, chorus: 0, delay: 1, reverb: 2, loFi: 0 };
+  }
+  return { family: "high-gain", gain: 8, bass: 4, mid: 5, treble: 6, presence: 6, compression: 3, chorus: 0, delay: 0, reverb: 1, loFi: 0, tightness: 6 };
+}
+
+export function mergePatch(base: PlaybackPatch, edit: Partial<PlaybackPatch> | null): PlaybackPatch {
+  return edit ? { ...base, ...edit } : base;
+}
+
+export const PLAYBACK_KNOBS: Array<{ id: keyof PlaybackPatch; label: string }> = [
+  { id: "gain", label: "Gain" },
+  { id: "bass", label: "Bass" },
+  { id: "mid", label: "Mid" },
+  { id: "treble", label: "Treble" },
+  { id: "chorus", label: "Chorus" },
+  { id: "delay", label: "Delay" },
+  { id: "reverb", label: "Verb" },
+  { id: "loFi", label: "Lo-fi" },
+];
