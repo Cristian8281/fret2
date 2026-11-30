@@ -1,13 +1,11 @@
 import {
   ChevronDown,
   Download,
-  Drum,
+  Gauge,
   Guitar,
   Headphones,
-  Layers,
   Pause,
   Pencil,
-  PersonStanding,
   Play,
   Printer,
   Repeat,
@@ -21,14 +19,13 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { ACCURACY_LABEL, type GuitarTone, type SongTab } from "@/lib/fretforge/types";
 import { formatTuning } from "@/lib/fretforge/music";
-import { trackCapo, trackTuning } from "@/lib/fretforge/tracks";
+import { displayTrackName, trackCapo, trackTuning } from "@/lib/fretforge/tracks";
 
-export type PlayerView = "tab" | "staff" | "chords";
+export type PlayerView = "tab" | "staff";
 
 const VIEWS: { id: PlayerView; label: string }[] = [
   { id: "tab", label: "Tab" },
   { id: "staff", label: "Tab + staff" },
-  { id: "chords", label: "Chords" },
 ];
 
 const TONES: { id: GuitarTone; label: string; short: string }[] = [
@@ -39,7 +36,7 @@ const TONES: { id: GuitarTone; label: string; short: string }[] = [
 
 const SPEEDS = [75, 100, 125, 150];
 
-type Drawer = "tuning" | "speed" | "tracks" | "notes" | "settings" | null;
+type Drawer = "tuning" | "speed" | "notes" | "settings" | null;
 
 export function PlayerRow({
   song,
@@ -63,8 +60,6 @@ export function PlayerRow({
   onMuteTrack,
   onSoloTrack,
   onSelectTrack,
-  stackParts,
-  onStackParts,
   countIn,
   onCountIn,
   countBeat,
@@ -101,8 +96,6 @@ export function PlayerRow({
   onMuteTrack: (index: number) => void;
   onSoloTrack: (index: number) => void;
   onSelectTrack: (index: number) => void;
-  stackParts: boolean;
-  onStackParts: (stack: boolean) => void;
   countIn: boolean;
   onCountIn: (on: boolean) => void;
   countBeat: number | null;
@@ -162,6 +155,7 @@ export function PlayerRow({
       data-metronome={metronome ? "true" : "false"}
       data-clicks={String(clicks)}
       data-view={view}
+      data-part={track ? displayTrackName(track.name) : ""}
     >
       <div className="flex items-center gap-2">
         <button
@@ -184,7 +178,7 @@ export function PlayerRow({
             {VIEWS.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.label}
-                {track ? ` · ${track.name}` : ""}
+                {track ? ` · ${displayTrackName(track.name)}` : ""}
               </option>
             ))}
           </select>
@@ -201,20 +195,6 @@ export function PlayerRow({
       </div>
 
       <div className="mt-3 flex max-w-full items-end gap-2 overflow-x-auto pb-1">
-        <Tile
-          label="Tuning"
-          pressed={drawer === "tuning"}
-          onClick={() => toggleDrawer("tuning")}
-          badge={capo ? String(capo) : undefined}
-        >
-          <Guitar className="size-5" />
-        </Tile>
-        <Tile label="Speed" pressed={drawer === "speed"} onClick={() => toggleDrawer("speed")} badge={`${speed}%`}>
-          <PersonStanding className="size-5" />
-        </Tile>
-        <Tile label="Loop" pressed={loop} onClick={() => onLoop(!loop)}>
-          <Repeat className="size-5" />
-        </Tile>
         <div className="flex shrink-0 items-end gap-2">
           <div className="flex flex-col items-center gap-1">
             <Header>Play</Header>
@@ -239,7 +219,7 @@ export function PlayerRow({
                   onClick={() => onTone(item.id)}
                   className={
                     tone === item.id
-                      ? "flex flex-1 items-center px-2 text-xs bg-amber text-bg"
+                      ? "flex flex-1 items-center bg-amber px-2 text-xs text-bg"
                       : "flex flex-1 items-center px-2 text-xs text-muted"
                   }
                 >
@@ -249,9 +229,41 @@ export function PlayerRow({
             </div>
           </div>
         </div>
-        <Tile label="Tracks" pressed={drawer === "tracks"} onClick={() => toggleDrawer("tracks")} badge={String(song.tracks.length)}>
-          <Layers className="size-5" />
+        <Tile
+          label="Tuning"
+          pressed={drawer === "tuning"}
+          onClick={() => toggleDrawer("tuning")}
+          badge={capo ? String(capo) : undefined}
+        >
+          <Guitar className="size-5" />
         </Tile>
+        <Tile label="Speed" pressed={drawer === "speed"} onClick={() => toggleDrawer("speed")} badge={`${speed}%`}>
+          <Gauge className="size-5" />
+        </Tile>
+        <Tile label="Loop" pressed={loop} onClick={() => onLoop(!loop)}>
+          <Repeat className="size-5" />
+        </Tile>
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          <Header>Tracks</Header>
+          <label className="relative">
+            <span className="sr-only">Part</span>
+            <select
+              aria-label="Part"
+              value={trackIndex}
+              onChange={(event) => onSelectTrack(Number(event.target.value))}
+              className="h-12 max-w-40 appearance-none rounded-lg border border-border bg-bg-elevated pr-8 pl-2 text-xs text-fg"
+            >
+              {song.tracks.map((item, index) => (
+                <option key={item.id} value={index}>
+                  {displayTrackName(item.name)}
+                </option>
+              ))}
+            </select>
+            <span className="pointer-events-none absolute -right-1 -bottom-1 rounded-full bg-amber px-1.5 text-xs text-bg">
+              {song.tracks.length}
+            </span>
+          </label>
+        </div>
         <Tile label="Solo" pressed={trackSolo} onClick={() => onSoloTrack(trackIndex)}>
           <Headphones className="size-5" />
         </Tile>
@@ -262,7 +274,7 @@ export function PlayerRow({
           <Timer className="size-5" />
         </Tile>
         <Tile label="Metronome" pressed={metronome} onClick={() => onMetronome(!metronome)}>
-          <Drum className="size-5" />
+          <MetronomeIcon className="size-5" />
         </Tile>
         <Tile label="Export" onClick={onExport}>
           <Download className="size-5" />
@@ -282,7 +294,7 @@ export function PlayerRow({
         <DrawerBox title="Tuning">
           <p className="font-mono text-sm">{tuning}</p>
           <p className="mt-1 text-xs text-muted">Capo {capo ? `fret ${capo}` : "off"}</p>
-          {track ? <p className="mt-1 text-xs text-subtle">{track.name}</p> : null}
+          {track ? <p className="mt-1 text-xs text-subtle">{displayTrackName(track.name)}</p> : null}
         </DrawerBox>
       ) : null}
       {drawer === "speed" ? (
@@ -319,56 +331,6 @@ export function PlayerRow({
             />
             <span className="tabular-nums text-fg">{speed}%</span>
           </label>
-        </DrawerBox>
-      ) : null}
-      {drawer === "tracks" ? (
-        <DrawerBox title="Tracks">
-          <div className="grid gap-2">
-            {song.tracks.map((item, index) => (
-              <div key={item.id} className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  aria-pressed={!stackParts && trackIndex === index}
-                  onClick={() => onSelectTrack(index)}
-                  className={
-                    !stackParts && trackIndex === index
-                      ? "h-11 rounded-lg bg-amber px-3 text-sm text-bg"
-                      : "h-11 rounded-lg border border-border px-3 text-sm"
-                  }
-                >
-                  {item.name}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`${muted.includes(index) ? "Unmute" : "Mute"} ${item.name}`}
-                  aria-pressed={muted.includes(index)}
-                  onClick={() => onMuteTrack(index)}
-                  className="h-11 rounded-lg border border-border px-3 text-xs text-muted"
-                >
-                  {muted.includes(index) ? "Muted" : "Mute"}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`${solo === index ? "Unsolo" : "Solo"} ${item.name}`}
-                  aria-pressed={solo === index}
-                  onClick={() => onSoloTrack(index)}
-                  className="h-11 rounded-lg border border-border px-3 text-xs text-muted"
-                >
-                  {solo === index ? "Clear" : "Solo"}
-                </button>
-              </div>
-            ))}
-            {song.tracks.length > 1 ? (
-              <button
-                type="button"
-                aria-pressed={stackParts}
-                onClick={() => onStackParts(!stackParts)}
-                className="h-11 w-fit rounded-lg border border-border px-3 text-sm"
-              >
-                {stackParts ? "Showing all parts" : "Show all parts"}
-              </button>
-            ) : null}
-          </div>
         </DrawerBox>
       ) : null}
       {drawer === "notes" ? (
@@ -451,6 +413,23 @@ export function PlayerRow({
         </DrawerBox>
       ) : null}
     </div>
+  );
+}
+
+function MetronomeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M7.2 21h9.6L19 7.2 12 3.2 5 7.2 7.2 21z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M12 18.5 16.8 7.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="16.8" cy="7.2" r="1.35" fill="currentColor" />
+      <path d="M9.2 21h5.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
   );
 }
 

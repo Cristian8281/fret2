@@ -20,7 +20,7 @@ const dorian = (tonic: number) => [0, 2, 3, 5, 7, 9, 10].map((step) => (tonic + 
 
 export const RECORDINGS: Record<string, Recording> = {
   "seven-nation-army": { bpm: 124, tuning: STD, capo: 0, key: "E minor", timeSig: [4, 4], minBars: 64, scale: minor(4) },
-  everlong: { bpm: 158, tuning: DROP_D, capo: 0, key: "D major", timeSig: [4, 4], minBars: 64, scale: [...major(2), 0] },
+  everlong: { bpm: 158, tuning: DROP_D, capo: 0, key: "D major", timeSig: [4, 4], minBars: 165, scale: [...major(2), 0] },
   "smoke-on-the-water": { bpm: 114, tuning: STD, capo: 0, key: "G minor", timeSig: [4, 4], minBars: 32, scale: [...minor(7), 1] },
   "come-as-you-are": { bpm: 120, tuning: HALF, capo: 0, key: "Eb minor", timeSig: [4, 4], minBars: 32, scale: [...minor(3), 4] },
   "enter-sandman": { bpm: 123, tuning: STD, capo: 0, key: "E minor", timeSig: [4, 4], minBars: 48, scale: [...minor(4), 1, 8] },

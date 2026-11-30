@@ -38,6 +38,18 @@ describe("scout ndjson", () => {
     assert.equal(parsed.rows[1]?.type, "fingering_finding");
   });
 
+  it("accepts an older object tab_ref and keeps it as a string", () => {
+    const parsed = parseNdjson(
+      JSON.stringify({
+        ...finding,
+        tab_ref: { slug: "everlong", title: "Everlong" },
+      }),
+    );
+    assert.equal(parsed.errors.length, 0);
+    assert.equal(parsed.rows[0]?.type, "fingering_finding");
+    if (parsed.rows[0]?.type === "fingering_finding") assert.equal(parsed.rows[0].tab_ref, "everlong");
+  });
+
   it("rejects a tab link with no url", () => {
     const parsed = parseNdjson(JSON.stringify({ ...link, url: "not a url" }));
     assert.equal(parsed.rows.length, 0);

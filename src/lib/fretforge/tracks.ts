@@ -1,5 +1,10 @@
 import type { GuitarTone, SongTab, TabTrack } from "./types";
 
+/** Chart labels say Guitar, never the abbreviation Gtr. */
+export function displayTrackName(name: string): string {
+  return name.replace(/\bGtr\b/g, "Guitar");
+}
+
 export function trackTuning(song: SongTab, track: TabTrack): string[] {
   return track.tuning?.length ? track.tuning : song.tuning;
 }
