@@ -69,6 +69,13 @@ export function deleteUserTab(id: string) {
   );
 }
 
+export function findUserSong(title: string, artist: string): SongTab | undefined {
+  const t = title.trim().toLowerCase();
+  const a = artist.trim().toLowerCase();
+  if (!t) return undefined;
+  return loadUserTabs().find((tab) => tab.title.trim().toLowerCase() === t && tab.artist.trim().toLowerCase() === a);
+}
+
 export function findTab(idOrSlug: string): SongTab | undefined {
   return (
     loadUserTabs().find((t) => t.id === idOrSlug || t.slug === idOrSlug) ||

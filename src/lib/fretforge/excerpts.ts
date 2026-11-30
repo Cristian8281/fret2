@@ -1,4 +1,5 @@
-import type { AccuracyStatus, NoteTech, SongTab, TabCol, TabNote } from "./types";
+import type { AccuracyStatus, GuitarTone, NoteTech, SongTab, TabCol, TabNote } from "./types";
+import { greensleeves, risingSun, scarborough } from "./traditional.ts";
 
 function N(s: number, f: number, t?: NoteTech[], bTo?: number): TabNote {
   return { s, f, ...(t ? { t } : {}), ...(bTo !== undefined ? { bTo } : {}) };
@@ -27,6 +28,32 @@ function shape(d: number, frets: Array<number | "x">): TabCol {
   return C(d, ...notes);
 }
 
+function toneForGenre(genre: string): GuitarTone {
+  if (genre === "Metal") return "distorted";
+  if (genre === "Traditional" || genre === "Folk") return "acoustic";
+  return "clean";
+}
+
+function introCell(stringIndex: number, fret: number): TabCol[] {
+  const notes: Array<[number, number]> = [
+    [stringIndex, fret],
+    [4, 15],
+    [3, 14],
+    [3, 12],
+    [5, 15],
+    [3, 14],
+    [5, 14],
+    [3, 14],
+  ];
+  return notes.map(([s, f]) => C(1, N(s, f)));
+}
+
+function repeatIntro(stringIndex: number, fret: number, times: number): TabCol[] {
+  const cols: TabCol[] = [];
+  for (let i = 0; i < times; i++) cols.push(...introCell(stringIndex, fret));
+  return cols;
+}
+
 function excerpt(
   partial: Omit<SongTab, "tracks" | "comments" | "timeSig" | "rating" | "votes" | "source" | "excerpt" | "accuracy" | "accuracyNote"> & {
     section: string;
@@ -46,12 +73,18 @@ function excerpt(
     votes: 0,
     source: "catalog",
     excerpt: true,
+    coverage: restOf.coverage ?? "Short excerpt, not the full song.",
     comments: [],
     tracks: [
       {
         id: "gtr",
         name: "Guitar",
         instrument: "guitar6",
+        tuning: restOf.tuning,
+        capo: restOf.capo,
+        tone: toneForGenre(restOf.genre),
+        accuracy: restOf.accuracy,
+        accuracyNote: restOf.accuracyNote,
         sections: [{ name: section, cols }],
       },
     ],
@@ -191,18 +224,10 @@ export const CHECKED: SongTab[] = [
     featured: true,
     accuracy: "partly-verified",
     accuracyNote:
-      "Opening cell only. Appetite guitars are a half step down (Eb standard); these frets are the ones on the record and the sounding key is Db major. The cell repeats, then the first note moves. Those later passes and the solos are not written.",
-    section: "Intro cell",
-    cols: [
-      C(1, N(2, 12)),
-      C(1, N(4, 15)),
-      C(1, N(3, 14)),
-      C(1, N(3, 12)),
-      C(1, N(5, 15)),
-      C(1, N(3, 14)),
-      C(1, N(5, 14)),
-      C(1, N(3, 14)),
-    ],
+      "Intro riff, all picked, half a step down (Eb standard), sounding key Db major. Bars 1–2 start on the D string fret 12, bars 3–4 on D string fret 14, bars 5–6 on the G string fret 12. The rest of the song is not written.",
+    coverage: "Intro, first 6 bars of a song about 5 minutes 56 seconds long.",
+    section: "Intro",
+    cols: [...repeatIntro(2, 12, 4), ...repeatIntro(2, 14, 4), ...repeatIntro(3, 12, 4)],
   }),
   excerpt({
     id: "stairway-to-heaven",
@@ -361,94 +386,9 @@ export const CHECKED: SongTab[] = [
     section: "Not transcribed",
     cols: [],
   }),
-  excerpt({
-    id: "greensleeves",
-    slug: "greensleeves",
-    title: "Greensleeves",
-    artist: "Traditional",
-    genre: "Traditional",
-    difficulty: 1,
-    tuning: STD,
-    capo: 0,
-    key: "E minor",
-    bpm: 72,
-    timeSig: [6, 8],
-    techniques: [],
-    license: "CC0",
-    attribution: "Traditional melody, first phrase only. Notation written for fret². CC0.",
-    accuracy: "partly-verified",
-    accuracyNote:
-      "First phrase of the traditional melody in E minor, 6/8: E, G A B C B, A F# D. Later phrases are not written. This is not a claim about one singer's recording.",
-    section: "First phrase",
-    cols: [
-      C(2, N(5, 0)),
-      C(2, N(5, 3)),
-      C(2, N(5, 5)),
-      C(4, N(5, 7)),
-      C(2, N(5, 8)),
-      C(2, N(5, 7)),
-      C(2, N(5, 5)),
-      C(2, N(5, 2)),
-      C(4, N(4, 3)),
-    ],
-  }),
-  excerpt({
-    id: "scarborough-fair",
-    slug: "scarborough-fair",
-    title: "Scarborough Fair",
-    artist: "Traditional",
-    genre: "Traditional",
-    difficulty: 1,
-    tuning: STD,
-    capo: 0,
-    key: "D dorian",
-    bpm: 84,
-    timeSig: [3, 4],
-    techniques: [],
-    license: "CC BY 4.0",
-    attribution: "Traditional melody, opening phrase only. Notation written for fret². CC BY 4.0.",
-    accuracy: "partly-verified",
-    accuracyNote:
-      "Opening phrase of the melody commonly used today, in D dorian: D D, A A A, E F E, D. Rhythm is a plain 3/4 setting. Not the Simon & Garfunkel guitar part. The rest of the tune is not written.",
-    section: "Opening phrase",
-    cols: [
-      C(4, N(4, 3)),
-      C(8, N(4, 3)),
-      C(4, N(5, 5)),
-      C(4, N(5, 5)),
-      C(4, N(5, 5)),
-      C(4, N(5, 0)),
-      C(4, N(5, 1)),
-      C(4, N(5, 0)),
-      C(8, N(4, 3)),
-    ],
-  }),
-  excerpt({
-    id: "house-of-the-rising-sun",
-    slug: "house-of-the-rising-sun",
-    title: "House of the Rising Sun",
-    artist: "Traditional",
-    genre: "Traditional",
-    difficulty: 2,
-    tuning: STD,
-    capo: 0,
-    key: "A minor",
-    bpm: 80,
-    timeSig: [6, 8],
-    techniques: [],
-    license: "CC BY-SA 4.0",
-    attribution: "Traditional changes, Animals' verse key. Notation written for fret². CC BY-SA 4.0.",
-    accuracy: "partly-verified",
-    accuracyNote:
-      "First half of the verse in A minor, 6/8: Am, C, D, F. Chord shapes, not the fingerpicking pattern. The second half of the verse is not written.",
-    section: "Verse changes",
-    cols: [
-      shape(12, ["x", 0, 2, 2, 1, 0]),
-      shape(12, ["x", 3, 2, 0, 1, 0]),
-      shape(12, ["x", "x", 0, 2, 3, 2]),
-      shape(12, [1, 3, 3, 2, 1, 1]),
-    ],
-  }),
+  greensleeves,
+  scarborough,
+  risingSun,
 ];
 
 function norm(s: string) {

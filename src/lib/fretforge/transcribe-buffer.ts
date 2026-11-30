@@ -1,0 +1,281 @@
+import { detectPitch } from "./pitch.ts";
+import { noteFreq, slugify } from "./music.ts";
+import type { SongTab, TabCol } from "./types";
+
+export const PREVIEW_DRAFT_LABEL = "Auto-transcribed draft from preview, Needs review";
+
+const STD = ["E2", "A2", "D3", "G3", "B3", "E4"];
+const HALF = ["D#2", "G#2", "C#3", "F#3", "A#3", "D#4"];
+const DROP_D = ["D2", "A2", "D3", "G3", "B3", "E4"];
+
+const OPEN: Record<string, Array<number | "x">> = {
+  "E:maj": [0, 2, 2, 1, 0, 0],
+  "E:min": [0, 2, 2, 0, 0, 0],
+  "G:maj": [3, 2, 0, 0, 0, 3],
+  "A:maj": ["x", 0, 2, 2, 2, 0],
+  "A:min": ["x", 0, 2, 2, 1, 0],
+  "D:maj": ["x", "x", 0, 2, 3, 2],
+  "D:min": ["x", "x", 0, 2, 3, 1],
+  "C:maj": ["x", 3, 2, 0, 1, 0],
+};
+
+const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+export function fretForFreq(freq: number, tuning: string[]): { s: number; f: number } | null {
+  if (!Number.isFinite(freq) || freq < 40 || freq > 1400) return null;
+  let bestS = 0;
+  let bestF = 0;
+  let bestErr = Infinity;
+  for (let s = 0; s < tuning.length; s++) {
+    const base = noteFreq(tuning[s] ?? "E2");
+    for (let f = 0; f <= 15; f++) {
+      const cents = Math.abs(Math.log2((base * 2 ** (f / 12)) / freq));
+      const score = cents + (f > 12 ? 0.02 : 0);
+      if (score < bestErr - 1e-9 || (Math.abs(score - bestErr) < 1e-6 && f < bestF)) {
+        bestErr = score;
+        bestS = s;
+        bestF = f;
+      }
+    }
+  }
+  return { s: bestS, f: bestF };
+}
+
+function corrAt(buf: Float32Array, lag: number): number {
+  if (lag < 1 || lag >= buf.length - 2) return 0;
+  let s = 0;
+  let e = 0;
+  for (let i = 0; i < buf.length - lag; i += 2) {
+    s += buf[i]! * buf[i + lag]!;
+    e += buf[i]! * buf[i]!;
+  }
+  return e > 1e-8 ? s / e : 0;
+}
+
+export type FrameRead = {
+  melody: { s: number; f: number } | null;
+  chord: Array<{ s: number; f: number }> | null;
+  pc: number | null;
+};
+
+const OPEN_PITCHES: Record<string, number[]> = {
+  "E:maj": [82.41, 103.83, 123.47, 164.81],
+  "A:min": [110, 164.81, 220, 261.63],
+  "G:maj": [98, 123.47, 146.83, 196, 246.94, 392],
+};
+
+function tonePower(buf: Float32Array, sampleRate: number, freq: number): number {
+  const w = (2 * Math.PI * freq) / sampleRate;
+  const coeff = 2 * Math.cos(w);
+  let s0 = 0;
+  let s1 = 0;
+  let s2 = 0;
+  for (let i = 0; i < buf.length; i++) {
+    s0 = buf[i]! + coeff * s1 - s2;
+    s2 = s1;
+    s1 = s0;
+  }
+  return (s1 * s1 + s2 * s2 - coeff * s1 * s2) / buf.length;
+}
+
+function hears(buf: Float32Array, sampleRate: number, freq: number): boolean {
+  const on = tonePower(buf, sampleRate, freq);
+  const off = tonePower(buf, sampleRate, freq * 1.04);
+  return on > off * 4;
+}
+
+export function analyzeFrame(buf: Float32Array, sampleRate: number, tuning: string[]): FrameRead {
+  const empty = { melody: null, chord: null, pc: null };
+  for (const [name, pitches] of Object.entries(OPEN_PITCHES)) {
+    const hits = pitches.filter((freq) => hears(buf, sampleRate, freq)).length;
+    if (hits >= 3) {
+      const frets = OPEN[name];
+      if (!frets) break;
+      return {
+        melody: fretForFreq(pitches[0]!, tuning),
+        chord: frets.flatMap((f, s) => (f === "x" ? [] : [{ s, f }])),
+        pc: name.startsWith("E") ? 4 : name.startsWith("A") ? 9 : 7,
+      };
+    }
+  }
+  const freq = detectPitch(buf, sampleRate, 0.004);
+  if (!freq) return empty;
+  const melody = fretForFreq(freq, tuning);
+  const pc = ((Math.round(69 + 12 * Math.log2(freq / 440)) % 12) + 12) % 12;
+  const lag = Math.round(sampleRate / freq);
+  const fund = corrAt(buf, lag);
+  const thirdMaj = corrAt(buf, Math.round(lag / 2 ** (4 / 12)));
+  const thirdMin = corrAt(buf, Math.round(lag / 2 ** (3 / 12)));
+  const fifth = corrAt(buf, Math.round(lag / 2 ** (7 / 12)));
+  let quality: "maj" | "min" | "5" | null = null;
+  if (fund > 0.2 && fifth > 0.22 && thirdMaj > 0.18 && thirdMaj >= thirdMin) quality = "maj";
+  else if (fund > 0.2 && fifth > 0.22 && thirdMin > 0.18) quality = "min";
+  else if (fund > 0.2 && fifth > 0.3) quality = "5";
+  if (!quality) return { melody, chord: null, pc };
+  const name = NAMES[pc] ?? "E";
+  const open = OPEN[`${name}:${quality === "5" ? "maj" : quality}`];
+  let frets: Array<number | "x"> | null = open ?? null;
+  if (!frets && quality !== "5") {
+    const eFret = (pc - 4 + 12) % 12;
+    const aFret = (pc - 9 + 12) % 12;
+    const fret = eFret <= 8 ? eFret : aFret;
+    const shape = eFret <= 8 ? "E" : "A";
+    if (fret === 0 && open) frets = open;
+    else if (shape === "E") {
+      frets =
+        quality === "min"
+          ? [fret, fret + 2, fret + 2, fret, fret, fret]
+          : [fret, fret + 2, fret + 2, fret + 1, fret, fret];
+    } else {
+      frets =
+        quality === "min"
+          ? ["x", fret, fret + 2, fret + 2, fret + 1, fret]
+          : ["x", fret, fret + 2, fret + 2, fret + 2, fret];
+    }
+  }
+  if (!frets) return { melody, chord: null, pc };
+  const chord = frets.flatMap((f, s) => (f === "x" ? [] : [{ s, f }]));
+  return { melody, chord, pc };
+}
+
+function chooseTuning(channel: Float32Array, sampleRate: number): string[] {
+  const options = [STD, HALF, DROP_D];
+  let best = STD;
+  let bestScore = Infinity;
+  const hop = Math.floor(sampleRate * 0.15);
+  const win = Math.floor(sampleRate * 0.08);
+  for (const tuning of options) {
+    let err = 0;
+    let n = 0;
+    for (let i = 0; i + win < channel.length && n < 40; i += hop) {
+      const freq = detectPitch(channel.subarray(i, i + win), sampleRate);
+      if (!freq) continue;
+      const placed = fretForFreq(freq, tuning);
+      if (!placed) continue;
+      const hz = noteFreq(tuning[placed.s]!) * 2 ** (placed.f / 12);
+      err += Math.abs(Math.log2(hz / freq));
+      n++;
+    }
+    if (n && err / n < bestScore) {
+      bestScore = err / n;
+      best = tuning;
+    }
+  }
+  return best;
+}
+
+function guessKey(pcs: number[]): string {
+  if (!pcs.length) return "C major";
+  const hist = Array.from({ length: 12 }, () => 0);
+  for (const pc of pcs) hist[pc] = (hist[pc] ?? 0) + 1;
+  let best = 0;
+  let bestScore = -1;
+  for (let tonic = 0; tonic < 12; tonic++) {
+    const major = [0, 2, 4, 5, 7, 9, 11].reduce((sum, step) => sum + (hist[(tonic + step) % 12] ?? 0), 0);
+    const minor = [0, 2, 3, 5, 7, 8, 10].reduce((sum, step) => sum + (hist[(tonic + step) % 12] ?? 0), 0);
+    if (major > bestScore) {
+      bestScore = major;
+      best = tonic;
+    }
+    if (minor > bestScore) {
+      bestScore = minor;
+      best = tonic + 12;
+    }
+  }
+  const minor = best >= 12;
+  const name = NAMES[best % 12] ?? "C";
+  return minor ? `${name} minor` : `${name} major`;
+}
+
+export function transcribeChannel(
+  channel: Float32Array,
+  sampleRate: number,
+  meta: { title: string; artist: string; seconds?: number; tuning?: string[] },
+): SongTab {
+  const cap = Math.min(channel.length, Math.floor(sampleRate * 8 * 60));
+  const used = channel.subarray(0, cap);
+  const tuning = meta.tuning?.length ? meta.tuning : chooseTuning(used, sampleRate);
+  const hop = Math.floor(sampleRate * 0.12);
+  const win = Math.floor(sampleRate * 0.08);
+  const cols: TabCol[] = [];
+  const pcs: number[] = [];
+  let chordBeats = 0;
+  for (let i = 0; i + win < used.length; i += hop) {
+    const frame = analyzeFrame(used.subarray(i, i + win), sampleRate, tuning);
+    if (frame.pc !== null) pcs.push(frame.pc);
+    const notes = frame.chord ?? (frame.melody ? [frame.melody] : []);
+    if (frame.chord) chordBeats++;
+    if (!notes.length) {
+      if (cols.length && cols[cols.length - 1]!.n.length) cols.push({ d: 2, n: [] });
+      continue;
+    }
+    const last = cols[cols.length - 1];
+    const same =
+      last &&
+      last.n.length === notes.length &&
+      last.n.every((note, idx) => note.s === notes[idx]!.s && note.f === notes[idx]!.f);
+    if (same && last) last.d += 2;
+    else cols.push({ d: 2, n: notes.map((note) => ({ s: note.s, f: note.f })) });
+  }
+  const seconds = Math.min(meta.seconds ?? used.length / sampleRate, used.length / sampleRate);
+  const playable = cols.some((col) => col.n.length);
+  const drafted = playable ? cols : starterCols();
+  const slug = slugify(`${meta.title}-${meta.artist}`) || "draft";
+  return {
+    id: `draft-${slug}`,
+    slug,
+    title: meta.title || "Untitled",
+    artist: meta.artist || "Unknown",
+    genre: "Draft",
+    difficulty: 2,
+    tuning,
+    capo: 0,
+    key: guessKey(pcs),
+    bpm: 250,
+    timeSig: [4, 4],
+    techniques: [],
+    rating: 0,
+    votes: 0,
+    source: "generated",
+    excerpt: true,
+    accuracy: "needs-review",
+    accuracyNote: playable
+      ? `${PREVIEW_DRAFT_LABEL}. ${chordBeats > 4 ? "Chords were guessed where the preview stacked notes." : "The line is the strongest pitch in the preview."} Correct it before you trust it.`
+      : "No preview audio was available, so this is a starter progression in G, not the song. Needs review.",
+    coverage: playable
+      ? `About ${Math.max(1, Math.round(seconds))} seconds of a preview, not the full song.`
+      : "Starter progression only. The song itself is not in this chart.",
+    ownership: "Automatically drafted by fret². Not a copied tab.",
+    comments: [],
+    tracks: [
+      {
+        id: "gtr",
+        name: playable ? "Preview draft" : "Starter",
+        instrument: "guitar6",
+        tuning,
+        capo: 0,
+        tone: "clean",
+        accuracy: "needs-review",
+        accuracyNote: playable ? PREVIEW_DRAFT_LABEL : "Starter progression. Needs review.",
+        sections: [{ name: playable ? "Preview" : "Starter", cols: drafted }],
+      },
+    ],
+  };
+}
+
+function starterCols(): TabCol[] {
+  const chords: Array<Array<number | "x">> = [
+    [3, 2, 0, 0, 0, 3],
+    ["x", 3, 2, 0, 1, 0],
+    ["x", "x", 0, 2, 3, 2],
+    [3, 2, 0, 0, 0, 3],
+  ];
+  return chords.map((frets) => ({
+    d: 16,
+    n: frets.flatMap((f, s) => (f === "x" ? [] : [{ s, f }])),
+  }));
+}
+
+export function starterTab(title: string, artist: string): SongTab {
+  return transcribeChannel(new Float32Array(0), 44100, { title, artist, seconds: 0 });
+}

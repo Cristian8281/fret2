@@ -1,9 +1,9 @@
-export function detectPitch(buf: Float32Array, sampleRate: number): number | null {
+export function detectPitch(buf: Float32Array, sampleRate: number, minRms = 0.01): number | null {
   const SIZE = buf.length;
   let rms = 0;
   for (let i = 0; i < SIZE; i++) rms += buf[i]! * buf[i]!;
   rms = Math.sqrt(rms / SIZE);
-  if (rms < 0.01) return null;
+  if (rms < minRms) return null;
 
   const minLag = Math.floor(sampleRate / 1000);
   const maxLag = Math.floor(sampleRate / 60);

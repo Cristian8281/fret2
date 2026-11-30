@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { SongTab, TabNote } from "@/lib/fretforge/types";
+import { trackTuning } from "@/lib/fretforge/tracks";
 
 function noteLabel(n: TabNote): string {
   if (n.t?.includes("x")) return "x";
@@ -23,43 +24,67 @@ export function TabStaff({
   activeCol = -1,
   onColClick,
   compact = false,
+  sectionIndex = null,
 }: {
   tab: SongTab;
   trackIndex?: number;
   activeCol?: number;
   onColClick?: (index: number) => void;
   compact?: boolean;
+  sectionIndex?: number | null;
 }) {
   const track = tab.tracks[trackIndex];
-  const strings = tab.tuning.length;
+  const tuning = track ? trackTuning(tab, track) : tab.tuning;
+  const strings = tuning.length;
+  const scroller = useRef<HTMLDivElement>(null);
   const colW = compact ? 22 : 26;
   const rowH = compact ? 18 : 22;
   const left = 36;
   const top = 22;
   const perLine = compact ? 16 : 20;
 
-  const cols = useMemo(() => track?.sections.flatMap((s) => s.cols) ?? [], [track]);
+  const cols = useMemo(() => {
+    if (!track) return [];
+    if (sectionIndex != null) return track.sections[sectionIndex]?.cols ?? [];
+    return track.sections.flatMap((s) => s.cols);
+  }, [track, sectionIndex]);
   const lines = useMemo(() => {
     const out: typeof cols[] = [];
     for (let i = 0; i < cols.length; i += perLine) out.push(cols.slice(i, i + perLine));
     return out.length ? out : [[]];
   }, [cols, perLine]);
 
+  const lineWindow = 14;
+  const activeLine = activeCol >= 0 ? Math.floor(activeCol / perLine) : 0;
+  const windowStart = lines.length > lineWindow ? Math.max(0, Math.min(activeLine - 2, lines.length - lineWindow)) : 0;
+  const shown = lines
+    .map((line, i) => ({ line, i }))
+    .filter(({ i }) => lines.length <= lineWindow || (i >= windowStart && i < windowStart + lineWindow));
+
+  useEffect(() => {
+    const node = scroller.current?.querySelector("[data-active-line='true']");
+    node?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeCol, windowStart]);
+
   if (!track) return null;
 
   const lineH = top + strings * rowH + 26;
   const width = left + perLine * colW + 24;
-  const height = lines.length * lineH;
+  const height = Math.max(shown.length, 1) * lineH;
 
   let cursor = 0;
   const sectionAt = new Map<number, string>();
-  for (const section of track.sections) {
-    sectionAt.set(cursor, section.name);
-    cursor += section.cols.length;
+  if (sectionIndex != null) {
+    sectionAt.set(0, track.sections[sectionIndex]?.name ?? "");
+  } else {
+    for (const section of track.sections) {
+      sectionAt.set(cursor, section.name);
+      cursor += section.cols.length;
+    }
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-bg-elevated">
+    <div ref={scroller} className="max-h-[70vh] overflow-auto rounded-lg border border-border bg-bg-elevated">
       <svg
         width={width}
         height={height}
@@ -68,11 +93,12 @@ export function TabStaff({
         aria-label={`${tab.title} tablature`}
         className="block max-w-full"
       >
-        {lines.map((lineCols, li) => {
-          const yOff = li * lineH;
+        {shown.map(({ line: lineCols, i: li }, drawn) => {
+          const yOff = drawn * lineH;
           const base = li * perLine;
+          const lineActive = activeCol >= base && activeCol < base + lineCols.length;
           return (
-            <g key={li}>
+            <g key={li} data-active-line={lineActive ? "true" : undefined}>
               {sectionAt.get(base) ? (
                 <text
                   x={left}
@@ -87,7 +113,7 @@ export function TabStaff({
               ) : null}
               {Array.from({ length: strings }, (_, i) => {
                 const y = yOff + top + i * rowH;
-                const label = tab.tuning[strings - 1 - i]!.replace(/\d+$/, "");
+                const label = tuning[strings - 1 - i]!.replace(/\d+$/, "");
                 return (
                   <g key={i}>
                     <text x={8} y={y + 4} fill="currentColor" className="fill-muted" fontSize="11" fontFamily="IBM Plex Mono, monospace">

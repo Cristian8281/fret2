@@ -3,10 +3,10 @@ import { useMemo, useState } from "react";
 import { AppShell } from "@/components/fretforge/app-shell";
 import { TabStaff } from "@/components/fretforge/tab-staff";
 import { blankTab } from "@/lib/fretforge/blank";
-import { detectPitch } from "@/lib/fretforge/pitch";
-import { noteFreq, TUNINGS } from "@/lib/fretforge/music";
+import { TUNINGS } from "@/lib/fretforge/music";
 import { saveUserTab } from "@/lib/fretforge/storage";
-import type { SongTab, TabCol } from "@/lib/fretforge/types";
+import { transcribeChannel } from "@/lib/fretforge/transcribe-buffer";
+import type { SongTab } from "@/lib/fretforge/types";
 
 type Search = { q?: string };
 export const Route = createFileRoute("/transcribe")({
@@ -14,70 +14,62 @@ export const Route = createFileRoute("/transcribe")({
   component: TranscribePage,
 });
 
-function mapToFret(freq: number, tuning: string[]): { s: number; f: number } {
-  let best = { s: 0, f: 0, err: Infinity };
-  tuning.forEach((open, s) => {
-    const base = noteFreq(open);
-    for (let f = 0; f <= 15; f++) {
-      const hz = base * Math.pow(2, f / 12);
-      const err = Math.abs(Math.log2(freq / hz));
-      if (err < best.err) best = { s, f, err };
-    }
-  });
-  return { s: best.s, f: best.f };
-}
-
 function TranscribePage() {
   const { q } = Route.useSearch();
   const navigate = useNavigate();
+  const [tuningName, setTuningName] = useState("Standard");
   const [tab, setTab] = useState<SongTab>(() =>
-    blankTab({ title: q || "Recording study", artist: "My take", source: "user" }),
+    blankTab({
+      title: q || "Recording study",
+      artist: "My take",
+      source: "user",
+      accuracy: "needs-review",
+      accuracyNote: "Transcribed from a recording. Needs review.",
+      ownership: "Transcribed by me from audio I have the right to use",
+    }),
   );
   const [status, setStatus] = useState("");
   const [err, setErr] = useState("");
 
-  const cols = useMemo(() => tab.tracks[0]?.sections[0]?.cols ?? [], [tab]);
+  const cols = useMemo(() => tab.tracks.flatMap((track) => track.sections.flatMap((section) => section.cols)), [tab]);
 
-  async function onFile(file: File) {
+  async function onFile(file: File, addTrack: boolean) {
     setErr("");
     setStatus("Reading the file…");
     try {
       const ctx = new AudioContext();
       const buf = await ctx.decodeAudioData(await file.arrayBuffer());
-      const ch = buf.getChannelData(0);
-      const step = Math.floor(ctx.sampleRate * 0.12);
-      const win = Math.floor(ctx.sampleRate * 0.08);
-      const notes: TabCol[] = [];
-      for (let i = 0; i + win < ch.length; i += step) {
-        const slice = ch.slice(i, i + win);
-        const pitch = detectPitch(slice, ctx.sampleRate);
-        if (!pitch) {
-          if (notes.length && notes[notes.length - 1]!.n.length) notes.push({ d: 2, n: [] });
-          continue;
-        }
-        const { s, f } = mapToFret(pitch, TUNINGS.Standard!);
-        const last = notes[notes.length - 1];
-        if (last?.n[0] && last.n[0].s === s && last.n[0].f === f) {
-          last.d += 1;
-        } else {
-          notes.push({ d: 2, n: [{ s, f }] });
-        }
-      }
-      const next = blankTab({
+      const max = Math.floor(buf.sampleRate * 8 * 60);
+      const ch = buf.getChannelData(0).slice(0, max);
+      const tuning = TUNINGS[tuningName] ?? TUNINGS.Standard!;
+      const drafted = transcribeChannel(ch, buf.sampleRate, {
         title: q || file.name.replace(/\.[^.]+$/, ""),
         artist: "My take",
-        source: "user",
-        tracks: [
-          {
-            id: "gtr",
-            name: "Guitar",
-            instrument: "guitar6",
-            sections: [{ name: "Detected (one note at a time)", cols: notes.slice(0, 64) }],
-          },
-        ],
+        seconds: ch.length / buf.sampleRate,
+        tuning,
       });
+      const detected = drafted.tracks[0]!;
+      detected.tuning = tuning;
+      detected.name = addTrack ? `Pass ${tab.tracks.length + 1}` : "Pass 1";
+      detected.accuracy = "needs-review";
+      detected.accuracyNote = "Detected from your recording. Needs review.";
+      const next = addTrack
+        ? { ...tab, tracks: [...tab.tracks, { ...detected, id: `pass-${tab.tracks.length + 1}` }] }
+        : {
+            ...drafted,
+            tuning,
+            source: "user" as const,
+            accuracy: "needs-review" as const,
+            accuracyNote: "Transcribed from your recording. Needs review.",
+            ownership: "Transcribed by me from audio I have the right to use",
+            tracks: [{ ...detected, id: "pass-1", tuning }],
+          };
       setTab(next);
-      setStatus("Guess from pitch. Chords collapse to one note. Correct it in the workshop.");
+      setStatus(
+        ch.length < buf.getChannelData(0).length
+          ? "First 8 minutes only. Marked Needs review. Add another pass for a second guitar."
+          : "Draft from your recording, including guessed chords when the sound stacked. Needs review.",
+      );
       void ctx.close();
     } catch {
       setErr("Could not read that audio file.");
@@ -90,17 +82,41 @@ function TranscribePage() {
       <div className="mx-auto max-w-6xl px-4 py-10">
         <h1 className="font-display text-4xl">Transcribe</h1>
         <p className="mt-2 max-w-xl text-sm text-muted">
-          Upload a recording you have the right to use. Pitch is read in the browser and mapped to a fret. This is a study take, not the record. One note at a time. Chords will collapse. YouTube audio is not downloaded.
+          Upload a recording you have the right to use. fret² reads the whole file in the browser, up to 8 minutes, in the tuning you pick. Chords are guessed when several notes sound at once. The result is marked Needs review. YouTube audio is not downloaded.
         </p>
+        <label className="mt-6 block text-sm">
+          Tuning
+          <select
+            value={tuningName}
+            onChange={(e) => setTuningName(e.target.value)}
+            className="mt-1 h-11 rounded-sm border border-border bg-bg px-3"
+          >
+            {Object.keys(TUNINGS).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
         <input
           type="file"
           accept="audio/*"
-          className="mt-6 block text-sm"
+          className="mt-4 block text-sm"
           onChange={(e) => {
             const file = e.target.files?.[0];
-            if (file) void onFile(file);
+            if (file) void onFile(file, false);
           }}
         />
+        <label className="mt-3 block text-sm text-muted">
+          Add another guitar pass
+          <input
+            type="file"
+            accept="audio/*"
+            className="mt-1 block text-sm text-fg"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void onFile(file, true);
+            }}
+          />
+        </label>
         {status ? <p className="mt-3 text-sm text-muted">{status}</p> : null}
         {err ? <p className="mt-3 text-sm text-crimson">{err}</p> : null}
         <div className="mt-6">

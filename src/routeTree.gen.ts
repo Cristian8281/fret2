@@ -16,12 +16,14 @@ import { Route as ForgeRouteImport } from './routes/forge'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MarksRouteImport } from './routes/marks'
 import { Route as MyRouteImport } from './routes/my'
+import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as ToneRouteImport } from './routes/tone'
 import { Route as TranscribeRouteImport } from './routes/transcribe'
 import { Route as TunerRouteImport } from './routes/tuner'
 import { Route as UpgradeRouteImport } from './routes/upgrade'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as WorkshopRouteImport } from './routes/workshop'
+import { Route as ApiDraftRouteImport } from './routes/api/draft'
 import { Route as ApiMediaTitleRouteImport } from './routes/api/media-title'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
 import { Route as ApiTabLinksRouteImport } from './routes/api/tab-links'
@@ -63,6 +65,11 @@ const MyRoute = MyRouteImport.update({
   path: '/my',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SubmitRoute = SubmitRouteImport.update({
+  id: '/submit',
+  path: '/submit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToneRoute = ToneRouteImport.update({
   id: '/tone',
   path: '/tone',
@@ -91,6 +98,11 @@ const VideoRoute = VideoRouteImport.update({
 const WorkshopRoute = WorkshopRouteImport.update({
   id: '/workshop',
   path: '/workshop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDraftRoute = ApiDraftRouteImport.update({
+  id: '/api/draft',
+  path: '/api/draft',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMediaTitleRoute = ApiMediaTitleRouteImport.update({
@@ -127,12 +139,14 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/marks': typeof MarksRoute
   '/my': typeof MyRoute
+  '/submit': typeof SubmitRoute
   '/tone': typeof ToneRoute
   '/transcribe': typeof TranscribeRoute
   '/tuner': typeof TunerRoute
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/draft': typeof ApiDraftRoute
   '/api/media-title': typeof ApiMediaTitleRoute
   '/api/search': typeof ApiSearchRoute
   '/api/tab-links': typeof ApiTabLinksRoute
@@ -147,12 +161,14 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/marks': typeof MarksRoute
   '/my': typeof MyRoute
+  '/submit': typeof SubmitRoute
   '/tone': typeof ToneRoute
   '/transcribe': typeof TranscribeRoute
   '/tuner': typeof TunerRoute
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/draft': typeof ApiDraftRoute
   '/api/media-title': typeof ApiMediaTitleRoute
   '/api/search': typeof ApiSearchRoute
   '/api/tab-links': typeof ApiTabLinksRoute
@@ -168,12 +184,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/marks': typeof MarksRoute
   '/my': typeof MyRoute
+  '/submit': typeof SubmitRoute
   '/tone': typeof ToneRoute
   '/transcribe': typeof TranscribeRoute
   '/tuner': typeof TunerRoute
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/draft': typeof ApiDraftRoute
   '/api/media-title': typeof ApiMediaTitleRoute
   '/api/search': typeof ApiSearchRoute
   '/api/tab-links': typeof ApiTabLinksRoute
@@ -190,12 +208,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/marks'
     | '/my'
+    | '/submit'
     | '/tone'
     | '/transcribe'
     | '/tuner'
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/draft'
     | '/api/media-title'
     | '/api/search'
     | '/api/tab-links'
@@ -210,12 +230,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/marks'
     | '/my'
+    | '/submit'
     | '/tone'
     | '/transcribe'
     | '/tuner'
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/draft'
     | '/api/media-title'
     | '/api/search'
     | '/api/tab-links'
@@ -230,12 +252,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/marks'
     | '/my'
+    | '/submit'
     | '/tone'
     | '/transcribe'
     | '/tuner'
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/draft'
     | '/api/media-title'
     | '/api/search'
     | '/api/tab-links'
@@ -251,12 +275,14 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MarksRoute: typeof MarksRoute
   MyRoute: typeof MyRoute
+  SubmitRoute: typeof SubmitRoute
   ToneRoute: typeof ToneRoute
   TranscribeRoute: typeof TranscribeRoute
   TunerRoute: typeof TunerRoute
   UpgradeRoute: typeof UpgradeRoute
   VideoRoute: typeof VideoRoute
   WorkshopRoute: typeof WorkshopRoute
+  ApiDraftRoute: typeof ApiDraftRoute
   ApiMediaTitleRoute: typeof ApiMediaTitleRoute
   ApiSearchRoute: typeof ApiSearchRoute
   ApiTabLinksRoute: typeof ApiTabLinksRoute
@@ -315,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/submit': {
+      id: '/submit'
+      path: '/submit'
+      fullPath: '/submit'
+      preLoaderRoute: typeof SubmitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tone': {
       id: '/tone'
       path: '/tone'
@@ -355,6 +388,13 @@ declare module '@tanstack/react-router' {
       path: '/workshop'
       fullPath: '/workshop'
       preLoaderRoute: typeof WorkshopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/draft': {
+      id: '/api/draft'
+      path: '/api/draft'
+      fullPath: '/api/draft'
+      preLoaderRoute: typeof ApiDraftRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/media-title': {
@@ -403,12 +443,14 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MarksRoute: MarksRoute,
   MyRoute: MyRoute,
+  SubmitRoute: SubmitRoute,
   ToneRoute: ToneRoute,
   TranscribeRoute: TranscribeRoute,
   TunerRoute: TunerRoute,
   UpgradeRoute: UpgradeRoute,
   VideoRoute: VideoRoute,
   WorkshopRoute: WorkshopRoute,
+  ApiDraftRoute: ApiDraftRoute,
   ApiMediaTitleRoute: ApiMediaTitleRoute,
   ApiSearchRoute: ApiSearchRoute,
   ApiTabLinksRoute: ApiTabLinksRoute,

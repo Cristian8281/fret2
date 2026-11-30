@@ -20,8 +20,15 @@ export function blankTab(partial?: Partial<SongTab>): SongTab {
     techniques: partial?.techniques ?? [],
     rating: 0,
     votes: 0,
-    source: "user",
-    comments: [],
+    source: partial?.source ?? "user",
+    excerpt: partial?.excerpt,
+    accuracy: partial?.accuracy,
+    accuracyNote: partial?.accuracyNote,
+    coverage: partial?.coverage,
+    ownership: partial?.ownership,
+    attribution: partial?.attribution,
+    license: partial?.license,
+    comments: partial?.comments ?? [],
     tracks: partial?.tracks ?? [
       {
         id: "gtr",
