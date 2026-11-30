@@ -1,0 +1,175 @@
+import { D as CATALOG, z as slugify } from "./router-dAIytgWa.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/community-B2MVDVcB.js
+var KEY = "fretforge.wiki";
+var RATE_KEY = "fretforge.wiki-ratings";
+function songKey(title, artist) {
+	return slugify(`${title}-${artist}`) || slugify(title);
+}
+function read(key, fallback) {
+	if (typeof window === "undefined") return fallback;
+	try {
+		const raw = localStorage.getItem(key);
+		return raw ? JSON.parse(raw) : fallback;
+	} catch {
+		return fallback;
+	}
+}
+function write(key, value) {
+	if (typeof window === "undefined") return;
+	localStorage.setItem(key, JSON.stringify(value));
+}
+function seed() {
+	const smoke = CATALOG.find((s) => s.slug === "smoke-on-the-water");
+	const seven = CATALOG.find((s) => s.slug === "seven-nation-army");
+	const out = [];
+	if (smoke) {
+		out.push({
+			id: "wiki-smoke-canon",
+			songKey: songKey(smoke.title, smoke.artist),
+			title: smoke.title,
+			artist: smoke.artist,
+			author: "Catalog",
+			note: "Main riff, power chords on the D and G strings.",
+			license: "study excerpt",
+			publishedAt: "2025-04-14",
+			rating: 4.8,
+			ratings: 24,
+			votes: 24,
+			tab: smoke
+		});
+		out.push({
+			id: "wiki-smoke-octaves",
+			songKey: songKey(smoke.title, smoke.artist),
+			title: smoke.title,
+			artist: smoke.artist,
+			author: "RiffRat",
+			note: "Same power chords up an octave.",
+			license: "study excerpt",
+			publishedAt: "2026-01-09",
+			rating: 4.1,
+			ratings: 11,
+			votes: 11,
+			tab: {
+				...smoke,
+				id: "wiki-smoke-octaves",
+				tracks: smoke.tracks.map((tr) => ({
+					...tr,
+					sections: tr.sections.map((s) => ({
+						...s,
+						cols: s.cols.map((c) => ({
+							...c,
+							n: c.n.map((n) => ({
+								...n,
+								f: Math.min(21, n.f + 12)
+							}))
+						}))
+					}))
+				}))
+			}
+		});
+	}
+	if (seven) out.push({
+		id: "wiki-seven-canon",
+		songKey: songKey(seven.title, seven.artist),
+		title: seven.title,
+		artist: seven.artist,
+		author: "Catalog",
+		note: "Single-note octave riff on the A string.",
+		license: "study excerpt",
+		publishedAt: "2025-06-02",
+		rating: 4.7,
+		ratings: 31,
+		votes: 31,
+		tab: seven
+	});
+	return out;
+}
+function loadWiki() {
+	const stored = read(KEY, []);
+	const seeded = seed();
+	const list = (stored.length ? stored : seeded).map((v) => {
+		const fresh = seeded.find((item) => item.id === v.id);
+		const base = fresh ? {
+			...v,
+			tab: fresh.tab,
+			note: fresh.note,
+			title: fresh.title,
+			artist: fresh.artist,
+			songKey: fresh.songKey
+		} : v;
+		return {
+			...base,
+			license: base.license ?? "my chart",
+			rating: typeof base.rating === "number" ? base.rating : 4,
+			ratings: typeof base.ratings === "number" ? base.ratings : base.votes ?? 0,
+			votes: typeof base.votes === "number" ? base.votes : base.ratings ?? 0
+		};
+	});
+	write(KEY, list);
+	return list;
+}
+function saveWiki(list) {
+	write(KEY, list);
+}
+function versionsFor(title, artist) {
+	const key = songKey(title, artist);
+	return loadWiki().filter((v) => v.songKey === key || v.tab.slug === key).sort((a, b) => b.votes - a.votes || b.rating - a.rating);
+}
+function getVersion(id) {
+	return loadWiki().find((v) => v.id === id);
+}
+function publishVersion(tab, author, note, license = "my chart") {
+	const version = {
+		id: `wiki-${Date.now()}`,
+		songKey: songKey(tab.title, tab.artist),
+		title: tab.title,
+		artist: tab.artist,
+		author: author.trim() || "Anonymous",
+		note: note.trim() || "Community edit",
+		license,
+		publishedAt: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+		rating: 0,
+		ratings: 0,
+		votes: 0,
+		tab: {
+			...tab,
+			id: `wiki-${Date.now()}`,
+			source: "user",
+			license
+		}
+	};
+	saveWiki([version, ...loadWiki().filter((v) => v.id !== version.id)]);
+	return version;
+}
+function voteVersion(id) {
+	const mine = read(RATE_KEY + "-votes", {});
+	if (mine[id]) return loadWiki();
+	const next = loadWiki().map((v) => v.id === id ? {
+		...v,
+		votes: (v.votes ?? 0) + 1
+	} : v);
+	mine[id] = 1;
+	write(RATE_KEY + "-votes", mine);
+	saveWiki(next);
+	return next;
+}
+function wikiSongs() {
+	const map = /* @__PURE__ */ new Map();
+	for (const v of loadWiki()) {
+		const cur = map.get(v.songKey) ?? {
+			title: v.title,
+			artist: v.artist,
+			versions: 0,
+			topRating: 0
+		};
+		cur.versions += 1;
+		cur.topRating = Math.max(cur.topRating, v.rating);
+		map.set(v.songKey, cur);
+	}
+	return [...map.entries()].map(([key, v]) => ({
+		key,
+		...v
+	})).sort((a, b) => b.topRating - a.topRating);
+}
+//#endregion
+export { voteVersion as a, versionsFor as i, loadWiki as n, wikiSongs as o, publishVersion as r, getVersion as t };

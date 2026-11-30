@@ -1,0 +1,1 @@
+function e(e,t){return t.tuning?.length?t.tuning:e.tuning}function t(e,t){return t.capo??e.capo??0}function n(e,t){return t.tone?t.tone:t.instrument===`bass`?`clean`:e.genre===`Metal`?`distorted`:e.genre===`Traditional`||e.genre===`Folk`?`acoustic`:`clean`}export{n,e as r,t};
