@@ -18,6 +18,8 @@ import { useSongDirectory } from "@/lib/fretforge/use-song-directory";
 import { trackCapo, trackTone, trackTuning } from "@/lib/fretforge/tracks";
 import { withPreviewPrefix } from "@/lib/preview-path-prefix";
 
+type FretHeard = typeof globalThis & { __fretHeard?: string[] };
+
 type TabSearch = { v?: string; title?: string; artist?: string; mbid?: string };
 
 export const Route = createFileRoute("/tab/$slug")({
@@ -42,7 +44,6 @@ function TabPage() {
   const [col, setCol] = useState(-1);
   const [loop, setLoop] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
-  const [stackParts, setStackParts] = useState(false);
   const [fav, setFav] = useState(false);
   const [legend, setLegend] = useState(false);
   const [wiki, setWiki] = useState<TabVersion[]>([]);
@@ -152,13 +153,17 @@ function TabPage() {
     })),
   };
 
-  function performed(toneMap: Record<string, GuitarTone>, muteList: number[], soloIndex: number | null) {
+  function performed(
+    toneMap: Record<string, GuitarTone>,
+    muteList: number[],
+    onlyIndex: number,
+  ) {
     return {
       ...song,
       tracks: song.tracks.map((track, i) => ({
         ...track,
         tone: toneMap[track.id] ?? trackTone(song, track),
-        muted: soloIndex !== null ? i !== soloIndex : muteList.includes(i),
+        muted: i !== onlyIndex || muteList.includes(i),
       })),
     };
   }
@@ -167,23 +172,29 @@ function TabPage() {
     tempo?: number;
     tones?: Record<string, GuitarTone>;
     muted?: number[];
-    solo?: number | null;
     loop?: boolean;
+    trackIndex?: number;
+    sectionIndex?: number | null;
+    startCol?: number;
   }) {
     const hasNotes = song.tracks.some((track) => track.sections.some((section) => section.cols.some((column) => column.n.length)));
     if (!hasNotes) return;
     const tempoPlay = next?.tempo ?? tempoNow;
     const toneMap = next?.tones ?? tones;
     const muteList = next?.muted ?? muted;
-    const soloIndex = next?.solo === undefined ? solo : next.solo;
+    const onlyIndex = next?.trackIndex ?? trackIndex;
     const loopNow = next?.loop ?? loop;
+    const sectionNow = next?.sectionIndex === undefined ? sectionIndex : next.sectionIndex;
+    const startAt = next?.startCol ?? (col >= 0 ? col : 0);
+    const program = performed(toneMap, muteList, onlyIndex);
+    (globalThis as FretHeard).__fretHeard = program.tracks.filter((track) => !track.muted).map((track) => track.name);
     setPlaying(true);
-    await engine.current.play(performed(toneMap, muteList, soloIndex), {
+    await engine.current.play(program, {
       tempo: tempoPlay,
-      trackIndex,
+      trackIndex: onlyIndex,
       loop: loopNow,
-      sectionIndex,
-      startCol: col >= 0 ? col : 0,
+      sectionIndex: sectionNow,
+      startCol: startAt,
     });
     if (!engine.current.playing) setPlaying(false);
   }
@@ -214,9 +225,7 @@ function TabPage() {
     await start();
   }
 
-  const chordTrack = song.tracks.findIndex((item) => /chord/i.test(item.name));
-  const staffTrack = view === "chords" && chordTrack >= 0 ? chordTrack : trackIndex;
-  const shown = song.tracks[staffTrack] ?? viewTrack;
+  const shown = viewTrack;
   const currentTone = shown ? (tones[shown.id] ?? trackTone(song, shown)) : "clean";
 
   function chooseTone(nextTone: GuitarTone) {
@@ -242,20 +251,19 @@ function TabPage() {
   }
 
   function soloTrack(index: number) {
-    const next = solo === index ? null : index;
-    setSolo(next);
-    if (playing) void start({ solo: next });
+    setSolo(solo === index ? null : index);
   }
 
   function chooseView(next: PlayerView) {
     setView(next);
-    if (next === "chords") {
-      const chord = song.tracks.findIndex((track) => /chord/i.test(track.name));
-      if (chord >= 0) {
-        setTrackIndex(chord);
-        setStackParts(false);
-      }
-    }
+  }
+
+  function selectTrack(index: number) {
+    setTrackIndex(index);
+    setSectionIndex(null);
+    setCol(0);
+    setSolo(index);
+    if (playing) void start({ trackIndex: index, sectionIndex: null, startCol: 0 });
   }
 
   return (
@@ -345,7 +353,7 @@ function TabPage() {
         <div className="mt-6 wood-panel rounded-xl p-3 md:p-4">
           <PlayerRow
             song={song}
-            trackIndex={staffTrack}
+            trackIndex={trackIndex}
             view={view}
             onView={chooseView}
             fav={fav}
@@ -375,15 +383,7 @@ function TabPage() {
             solo={solo}
             onMuteTrack={muteTrack}
             onSoloTrack={soloTrack}
-            onSelectTrack={(index) => {
-              setTrackIndex(index);
-              setStackParts(false);
-              setSectionIndex(null);
-              setCol(0);
-              if (view === "chords" && !/chord/i.test(song.tracks[index]?.name ?? "")) setView("tab");
-            }}
-            stackParts={stackParts}
-            onStackParts={setStackParts}
+            onSelectTrack={selectTrack}
             countIn={countIn}
             onCountIn={setCountIn}
             countBeat={countBeat}
@@ -391,7 +391,7 @@ function TabPage() {
             metronome={metronome}
             onMetronome={setMetronome}
             onExport={() => {
-              const text = tabToAscii(song, staffTrack);
+              const text = tabToAscii(song, trackIndex);
               const blob = new Blob([text], { type: "text/plain" });
               const url = URL.createObjectURL(blob);
               const link = document.createElement("a");
@@ -418,36 +418,15 @@ function TabPage() {
               setTab(next);
             }}
           />
-          {view === "chords" && chordTrack < 0 ? (
-            <p className="mt-3 text-xs text-subtle">This chart has no chord track. The guitar tab is still below.</p>
-          ) : null}
           <div className="mt-3">
-            {stackParts && view !== "chords" ? (
-              <div className="grid gap-4">
-                {tab.tracks.map((item, index) => (
-                  <div key={item.id}>
-                    <p className="mb-2 text-xs tracking-widest text-amber uppercase">{item.name}</p>
-                    <TabStaff
-                      tab={played}
-                      trackIndex={index}
-                      sectionIndex={sectionIndex}
-                      activeCol={trackIndex === index ? col : -1}
-                      onColClick={setCol}
-                      notation={view === "staff"}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <TabStaff
-                tab={played}
-                trackIndex={staffTrack}
-                sectionIndex={sectionIndex}
-                activeCol={col}
-                onColClick={setCol}
-                notation={view === "staff"}
-              />
-            )}
+            <TabStaff
+              tab={played}
+              trackIndex={trackIndex}
+              sectionIndex={sectionIndex}
+              activeCol={col}
+              onColClick={setCol}
+              notation={view === "staff"}
+            />
           </div>
         </div>
 

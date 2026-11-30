@@ -149,7 +149,7 @@ export const ROCK: SongTab[] = [
     tracks: [
       guitar({
         id: "rhythm",
-        name: "Rhythm Gtr",
+        name: "Rhythm Guitar",
         tone: "distorted",
         tuning: DROP_D,
         accuracy: "needs-review",
@@ -163,7 +163,7 @@ export const ROCK: SongTab[] = [
       }),
       guitar({
         id: "lead",
-        name: "Lead Gtr",
+        name: "Lead Guitar",
         tone: "distorted",
         tuning: DROP_D,
         accuracy: "needs-review",
@@ -194,7 +194,7 @@ export const ROCK: SongTab[] = [
     tracks: [
       guitar({
         id: "riff",
-        name: "Rhythm Gtr",
+        name: "Rhythm Guitar",
         tone: "distorted",
         sections: [
           section("Intro", times(smoke, 4), "verified"),
@@ -206,7 +206,7 @@ export const ROCK: SongTab[] = [
       }),
       guitar({
         id: "lead",
-        name: "Lead Gtr",
+        name: "Lead Guitar",
         tone: "distorted",
         sections: [
           section("Intro", times(smoke, 4), "verified"),
@@ -235,7 +235,7 @@ export const ROCK: SongTab[] = [
     tracks: [
       guitar({
         id: "riff",
-        name: "Rhythm Gtr",
+        name: "Rhythm Guitar",
         tone: "clean",
         tuning: HALF,
         sections: [
@@ -248,7 +248,7 @@ export const ROCK: SongTab[] = [
       }),
       guitar({
         id: "high",
-        name: "Second Gtr",
+        name: "Second Guitar",
         tone: "clean",
         tuning: HALF,
         sections: [
@@ -278,7 +278,7 @@ export const ROCK: SongTab[] = [
     tracks: [
       guitar({
         id: "dist",
-        name: "Distorted Gtr",
+        name: "Distorted Guitar",
         tone: "distorted",
         sections: [
           section("Clean intro", times(sand, 8), "needs-review"),
@@ -291,7 +291,7 @@ export const ROCK: SongTab[] = [
       }),
       guitar({
         id: "clean",
-        name: "Clean Gtr",
+        name: "Clean Guitar",
         tone: "clean",
         sections: [
           section("Clean intro", times(sandClean, 8), "needs-review"),
@@ -321,7 +321,7 @@ export const ROCK: SongTab[] = [
     tracks: [
       guitar({
         id: "lead",
-        name: "Lead Gtr",
+        name: "Lead Guitar",
         tone: "distorted",
         tuning: HALF,
         sections: [
@@ -334,7 +334,7 @@ export const ROCK: SongTab[] = [
       }),
       guitar({
         id: "rhythm",
-        name: "Rhythm Gtr",
+        name: "Rhythm Guitar",
         tone: "distorted",
         tuning: HALF,
         sections: [
@@ -392,7 +392,7 @@ export const ROCK: SongTab[] = [
     tracks: [
       guitar({
         id: "riff",
-        name: "Rhythm Gtr",
+        name: "Rhythm Guitar",
         tone: "distorted",
         sections: [
           section("Main riff", times(iron, 4), "verified"),
@@ -524,7 +524,7 @@ export const ROCK: SongTab[] = [
       }),
       guitar({
         id: "lead",
-        name: "Lead Gtr",
+        name: "Lead Guitar",
         tone: "clean",
         sections: [
           section("Intro", times(hotelLead, 16), "needs-review"),
