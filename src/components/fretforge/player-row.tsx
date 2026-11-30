@@ -16,7 +16,8 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { ACCURACY_LABEL, type GuitarTone, type SongTab } from "@/lib/fretforge/types";
+import type { ToneChoice } from "@/lib/fretforge/song-tone";
+import { ACCURACY_LABEL, type SongTab } from "@/lib/fretforge/types";
 import { displayTrackName } from "@/lib/fretforge/tracks";
 
 export type PlayerView = "tab" | "staff";
@@ -26,9 +27,10 @@ const VIEWS: { id: PlayerView; label: string }[] = [
   { id: "staff", label: "Tab + staff" },
 ];
 
-const TONES: { id: GuitarTone; label: string; short: string }[] = [
-  { id: "acoustic", label: "Acoustic", short: "Acoustic" },
-  { id: "clean", label: "Clean", short: "Clean" },
+const TONES: { id: ToneChoice; label: string; short: string }[] = [
+  { id: "original", label: "Original", short: "Orig" },
+  { id: "acoustic", label: "Acoustic", short: "Ac" },
+  { id: "clean", label: "Clean", short: "Cl" },
   { id: "distorted", label: "Distorted", short: "Distorted" },
 ];
 
@@ -52,6 +54,7 @@ export function PlayerRow({
   loop,
   onLoop,
   tone,
+  hasResearch,
   onTone,
   muted,
   solo,
@@ -87,8 +90,9 @@ export function PlayerRow({
   onSpeed: (speed: number) => void;
   loop: boolean;
   onLoop: (loop: boolean) => void;
-  tone: GuitarTone;
-  onTone: (tone: GuitarTone) => void;
+  tone: ToneChoice;
+  hasResearch: boolean;
+  onTone: (tone: ToneChoice) => void;
   muted: number[];
   solo: number | null;
   onMuteTrack: (index: number) => void;
@@ -205,8 +209,8 @@ export function PlayerRow({
           </div>
           <div className="flex flex-col items-center gap-1">
             <Header>Tone</Header>
-            <div role="group" aria-label="Tone" className="flex h-16 flex-col overflow-hidden rounded-lg border border-border">
-              {TONES.map((item) => (
+            <div role="group" aria-label="Tone" className="grid h-16 grid-cols-2 overflow-hidden rounded-lg border border-border">
+              {TONES.filter((item) => hasResearch || item.id !== "original").map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -215,8 +219,8 @@ export function PlayerRow({
                   onClick={() => onTone(item.id)}
                   className={
                     tone === item.id
-                      ? "flex flex-1 items-center bg-amber px-2 text-xs text-bg"
-                      : "flex flex-1 items-center px-2 text-xs text-muted"
+                      ? "flex items-center justify-center bg-amber px-1.5 text-xs text-bg"
+                      : "flex items-center justify-center px-1.5 text-xs text-muted"
                   }
                 >
                   {item.short}
@@ -484,7 +488,7 @@ function noteBadge(song: SongTab): string {
 type FretDebug = typeof globalThis & {
   __fretControls?: {
     playing: boolean;
-    tone: GuitarTone;
+    tone: ToneChoice;
     speed: number;
     loop: boolean;
     muted: boolean;

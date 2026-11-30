@@ -12,6 +12,15 @@ import { formatTuning, TECH_LEGEND } from "@/lib/fretforge/music";
 import { getVersion, voteVersion, versionsFor, type TabVersion } from "@/lib/fretforge/community";
 import { useAccount } from "@/components/fretforge/need-account";
 import { toneForSong } from "@/lib/fretforge/tones";
+import {
+  PLAYBACK_KNOBS,
+  mergePatch,
+  patchForChoice,
+  songHasResearch,
+  songToneFor,
+  type PlaybackPatch,
+  type ToneChoice,
+} from "@/lib/fretforge/song-tone";
 import { ACCURACY_LABEL, type GuitarTone, type SongTab } from "@/lib/fretforge/types";
 import { ScoutFlags } from "@/components/fretforge/song-directory";
 import { useSongDirectory } from "@/lib/fretforge/use-song-directory";
@@ -51,7 +60,9 @@ function TabPage() {
   const [sectionIndex, setSectionIndex] = useState<number | null>(null);
   const [solo, setSolo] = useState<number | null>(null);
   const [muted, setMuted] = useState<number[]>([]);
-  const [tones, setTones] = useState<Record<string, GuitarTone>>({});
+  const [tones] = useState<Record<string, GuitarTone>>({});
+  const [toneMode, setToneMode] = useState<ToneChoice>("original");
+  const [knobEdit, setKnobEdit] = useState<Partial<PlaybackPatch> | null>(null);
   const [view, setView] = useState<PlayerView>("tab");
   const [countIn, setCountIn] = useState(false);
   const [countBeat, setCountBeat] = useState<number | null>(null);
@@ -70,7 +81,10 @@ function TabPage() {
     const e = engine.current;
     e.onTick = (head) => {
       setCol(head.colIndex);
-      setSectionIndex(head.sectionIndex);
+      setSectionIndex((prev) => {
+        if (prev !== head.sectionIndex) setKnobEdit(null);
+        return head.sectionIndex;
+      });
       if (!e.playing) setPlaying(false);
     };
     if (next) {
@@ -78,6 +92,8 @@ function TabPage() {
       setDrafting(false);
       setWiki(versionsFor(next.title, next.artist));
       setSpeed(100);
+      setToneMode(songHasResearch(next.slug) ? "original" : (next.tracks[0] ? trackTone(next, next.tracks[0]) : "clean"));
+      setKnobEdit(null);
       setFav(loadFavorites().includes(next.id));
       setSectionIndex(null);
       setMuted(next.tracks.flatMap((track, i) => (track.muted ? [i] : [])));
@@ -173,6 +189,7 @@ function TabPage() {
     tones?: Record<string, GuitarTone>;
     muted?: number[];
     loop?: boolean;
+    toneMode?: ToneChoice;
     trackIndex?: number;
     sectionIndex?: number | null;
     startCol?: number;
@@ -184,6 +201,7 @@ function TabPage() {
     const muteList = next?.muted ?? muted;
     const onlyIndex = next?.trackIndex ?? trackIndex;
     const loopNow = next?.loop ?? loop;
+    const modeNow = next?.toneMode ?? toneMode;
     const sectionNow = next?.sectionIndex === undefined ? sectionIndex : next.sectionIndex;
     const startAt = next?.startCol ?? (col >= 0 ? col : 0);
     const program = performed(toneMap, muteList, onlyIndex);
@@ -195,6 +213,15 @@ function TabPage() {
       loop: loopNow,
       sectionIndex: sectionNow,
       startCol: startAt,
+      toneMode: modeNow,
+      patchFor: (section) => {
+        if (modeNow !== "original") return null;
+        const part = song.tracks[onlyIndex];
+        const name = part?.sections[section]?.name ?? "";
+        const found = part ? songToneFor(song.slug, part.id, name) : undefined;
+        const base = found?.playback ?? patchForChoice(part ? trackTone(song, part) : "clean");
+        return mergePatch(base, null);
+      },
     });
     if (!engine.current.playing) setPlaying(false);
   }
@@ -227,11 +254,21 @@ function TabPage() {
 
   const shown = viewTrack;
   const currentTone = shown ? (tones[shown.id] ?? trackTone(song, shown)) : "clean";
+  const sectionName = shown?.sections[sectionIndex ?? 0]?.name ?? "";
+  const research = shown ? songToneFor(song.slug, shown.id, sectionName) : undefined;
+  const basePatch = toneMode === "original" ? (research?.playback ?? patchForChoice(currentTone)) : patchForChoice(toneMode);
+  const activePatch = mergePatch(basePatch, knobEdit);
 
-  function chooseTone(nextTone: GuitarTone) {
-    const next = Object.fromEntries(song.tracks.map((track) => [track.id, nextTone]));
-    setTones(next);
-    if (playing) void start({ tones: next });
+  function editKnob(id: keyof PlaybackPatch, value: number) {
+    const next = { ...(knobEdit ?? {}), [id]: value };
+    setKnobEdit(next);
+    engine.current.applyLivePatch(mergePatch(basePatch, next));
+  }
+
+  function chooseTone(nextMode: ToneChoice) {
+    setToneMode(nextMode);
+    setKnobEdit(null);
+    if (playing) void start({ toneMode: nextMode });
   }
 
   function chooseSpeed(nextSpeed: number) {
@@ -307,7 +344,16 @@ function TabPage() {
           <Meta label="Source" value={tab.source} />
         </dl>
 
-        <ToneStrip title={tab.title} artist={tab.artist} genre={tab.genre} />
+        <ToneStrip
+          title={tab.title}
+          artist={tab.artist}
+          genre={tab.genre}
+          sectionName={sectionName}
+          research={research}
+          patch={activePatch}
+          mode={toneMode}
+          onKnob={editKnob}
+        />
 
         <SongExtras title={tab.title} artist={tab.artist} />
 
@@ -377,7 +423,8 @@ function TabPage() {
             onSpeed={chooseSpeed}
             loop={loop}
             onLoop={chooseLoop}
-            tone={currentTone}
+            tone={toneMode}
+            hasResearch={songHasResearch(song.slug)}
             onTone={chooseTone}
             muted={muted}
             solo={solo}
@@ -452,27 +499,92 @@ function SongExtras({ title, artist }: { title: string; artist: string }) {
   return <ScoutFlags findings={findings} />;
 }
 
-function ToneStrip({ title, artist, genre }: { title: string; artist: string; genre: string }) {
-  const patch = toneForSong(title, artist, genre);
+function ToneStrip({
+  title,
+  artist,
+  genre,
+  sectionName,
+  research,
+  patch,
+  mode,
+  onKnob,
+}: {
+  title: string;
+  artist: string;
+  genre: string;
+  sectionName: string;
+  research: ReturnType<typeof songToneFor>;
+  patch: PlaybackPatch;
+  mode: ToneChoice;
+  onKnob: (id: keyof PlaybackPatch, value: number) => void;
+}) {
+  const guess = toneForSong(title, artist, genre);
+  const rig = research?.rig;
+  const chain = rig?.chain.filter((item) => item.on).map((item) => item.name) ?? guess.chain;
   return (
-    <section className="mt-4 rounded-sm border border-border px-3 py-3">
+    <section className="mt-4 rounded-sm border border-border px-3 py-3" data-testid="tone-strip">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-sm uppercase">Tone</h2>
         <Link to="/tone" className="text-[11px] text-muted no-underline">
           Board
         </Link>
       </div>
-      <p className="mt-1 text-sm text-fg">
-        {patch.name}
-        <span className="text-subtle"> · {patch.amp}</span>
-      </p>
-      <p className="mt-1 text-[11px] text-subtle">{patch.chain.join(" → ")}</p>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
-        {patch.knobs.map((k) => (
-          <span key={k.id}>
-            {k.label} {k.value}
-          </span>
-        ))}
+      {mode === "original" && research ? (
+        <>
+          <p className="mt-1 text-sm text-fg">
+            {sectionName || "Song"}
+            <span className="text-subtle"> · {Math.round(research.confidence * 100)}% · {ACCURACY_LABEL[research.status === "contested" ? "needs-review" : research.status]}</span>
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {[rig?.guitar, rig?.amp].filter(Boolean).join(" · ") || "Researched rig"}
+          </p>
+          <p className="mt-1 text-[11px] text-subtle">{chain.join(" → ")}</p>
+          {research.sources.length ? (
+            <ul className="mt-2 grid gap-1">
+              {research.sources.map((source) => (
+                <li key={source.url} className="text-[11px]">
+                  <a href={source.url} className="text-amber" target="_blank" rel="noreferrer">
+                    {source.title}
+                  </a>
+                  {source.note ? <span className="text-subtle"> · {source.note}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {research.disagreements ? <p className="mt-2 text-[11px] text-subtle">{research.disagreements}</p> : null}
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-fg">
+            {mode === "original" ? guess.name : mode === "distorted" ? "Distorted override" : mode === "clean" ? "Clean override" : "Acoustic override"}
+            {mode === "original" ? <span className="text-subtle"> · {guess.amp}</span> : null}
+          </p>
+          <p className="mt-1 text-[11px] text-subtle">
+            {mode === "original" ? "Genre guess. No researched tone for this song yet." : "User override. The song tone is paused."}
+          </p>
+        </>
+      )}
+      <p className="mt-3 text-[11px] text-subtle">Playback starting point. Not the artist's knobs.</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {PLAYBACK_KNOBS.map((knob) => {
+          const value = Number(patch[knob.id] ?? 0);
+          return (
+            <label key={knob.id} className="flex items-center gap-2 text-[11px] text-muted">
+              <span className="w-12">{knob.label}</span>
+              <input
+                aria-label={knob.label}
+                type="range"
+                min={0}
+                max={10}
+                step={0.5}
+                value={value}
+                onChange={(event) => onKnob(knob.id, Number(event.target.value))}
+                className="flex-1"
+              />
+              <span className="w-6 tabular-nums text-fg">{value}</span>
+            </label>
+          );
+        })}
       </div>
     </section>
   );

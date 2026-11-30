@@ -1,3 +1,4 @@
+import type { PlaybackPatch } from "./song-tone.ts";
 import type { GuitarTone, SongTab, TabCol } from "./types";
 import { fretFreq, sixteenthsPerSecond, soundingFret } from "./music.ts";
 import { trackCapo, trackTone, trackTuning } from "./tracks.ts";
@@ -16,6 +17,9 @@ export type PlayOptions = {
   loop?: boolean;
   /** When set, only this section plays. Otherwise every section, in order. */
   sectionIndex?: number | null;
+  /** "original" uses the researched PlaybackPatch. The three guitar tones bypass it. */
+  toneMode?: "original" | GuitarTone;
+  patchFor?: (sectionIndex: number) => PlaybackPatch | null;
 };
 
 function hashSeed(freq: number, tone: GuitarTone, salt = 1): number {
@@ -52,6 +56,8 @@ export function renderPluck(opts: {
   palm: boolean;
   velocity: number;
   seed?: number;
+  /** Skip the baked amp so a PlaybackPatch graph can color the string. */
+  dry?: boolean;
 }): Float32Array {
   const { freq, sampleRate, seconds, tone, palm, velocity } = opts;
   const n = Math.max(1, Math.floor(sampleRate * seconds));
@@ -94,14 +100,97 @@ export function renderPluck(opts: {
     c1 = c1 * 0.992 + wC * (nxt - c2);
     c2 = c2 * 0.992 + wC * c1;
     let sample = nxt;
-    if (tone === "acoustic") sample = nxt * 0.55 + a2 * 0.55 + b2 * 0.28 + c2 * 0.16;
-    else if (tone === "clean") sample = Math.tanh(nxt * 2.4 + b2 * 0.15) * 0.7;
-    else sample = Math.tanh(nxt * 14) + 0.18 * Math.tanh(nxt * 14) ** 2;
+    if (!opts.dry) {
+      if (tone === "acoustic") sample = nxt * 0.55 + a2 * 0.55 + b2 * 0.28 + c2 * 0.16;
+      else if (tone === "clean") sample = Math.tanh(nxt * 2.4 + b2 * 0.15) * 0.7;
+      else sample = Math.tanh(nxt * 14) + 0.18 * Math.tanh(nxt * 14) ** 2;
+    }
     hpX = onePole(sample, hpX, cabHp);
     const highpassed = sample - hpX;
     lp = onePole(highpassed, lp, cabCut);
     const edge = Math.min(1, i / 24, (n - i) / 48);
     out[i] = lp * edge * (tone === "distorted" ? 0.45 : 0.9);
+  }
+  return out;
+}
+
+function clamp01(value: number) {
+  return Math.max(0, Math.min(10, value)) / 10;
+}
+
+/**
+ * Stage 1 patch: pre-EQ, compressor, waveshaper, tone stack, cab, chorus, delay, reverb, lo-fi.
+ * Knob numbers are fret² starting points. No impulse response and no NAM capture.
+ */
+export function processPatch(dry: Float32Array, sampleRate: number, patch: PlaybackPatch): Float32Array {
+  const n = dry.length;
+  const out = new Float32Array(n);
+  const gain = clamp01(patch.gain);
+  const bass = clamp01(patch.bass);
+  const mid = clamp01(patch.mid);
+  const treble = clamp01(patch.treble);
+  const presence = clamp01(patch.presence ?? 5);
+  const tight = clamp01(patch.tightness ?? 4);
+  const comp = clamp01(patch.compression ?? 0);
+  const chorus = clamp01(patch.chorus ?? 0);
+  const delayMix = clamp01(patch.delay ?? 0);
+  const verb = clamp01(patch.reverb ?? 0);
+  const lofi = clamp01(patch.loFi ?? 0);
+  const family = patch.family;
+  const drive =
+    family === "fuzz" ? 4 + gain * 18 : family === "high-gain" ? 3 + gain * 14 : family === "crunch" ? 1.4 + gain * 7 : family === "clean" ? 0.8 + gain * 1.6 : 0.6 + gain * 0.8;
+  const hpCut = Math.exp((-2 * Math.PI * (70 + tight * 90)) / sampleRate);
+  const lofiKnob = Math.max(0, Math.min(10, patch.loFi ?? 0));
+  const cabHz = family === "acoustic" ? 7000 : Math.max(900, 4200 - tight * 800 - lofiKnob * 500);
+  const cabCut = Math.exp((-2 * Math.PI * cabHz) / sampleRate);
+  const lofiHz = Math.max(500, 7200 - lofiKnob * 1400);
+  const lofiCut = Math.exp((-2 * Math.PI * lofiHz) / sampleRate);
+  let hp = 0;
+  let lp = 0;
+  let cabState = 0;
+  let dull = 0;
+  let env = 0;
+  const delayLen = Math.floor(sampleRate * 0.32);
+  const delayBuf = new Float32Array(delayLen);
+  const verbLen = Math.floor(sampleRate * 0.18);
+  const verbBuf = new Float32Array(verbLen);
+  let dIdx = 0;
+  let vIdx = 0;
+  const chorusBase = Math.floor(sampleRate * 0.012);
+  const chorusDepth = Math.floor(sampleRate * 0.004 * chorus);
+  for (let i = 0; i < n; i++) {
+    const x = dry[i] ?? 0;
+    hp = onePole(x, hp, hpCut);
+    const high = x - hp;
+    env = Math.max(Math.abs(high), env * (1 - (0.002 + comp * 0.01)));
+    const compGain = 1 / (1 + env * comp * 3);
+    let shaped = high * compGain * drive;
+    if (family === "fuzz") shaped = Math.tanh(shaped) + 0.35 * Math.sin(shaped * 3);
+    else if (family === "crunch" || family === "high-gain") shaped = Math.tanh(shaped) + 0.28 * Math.tanh(shaped * 4);
+    else if (family === "acoustic") shaped = high * 0.9 + Math.tanh(shaped) * 0.2;
+    else shaped = Math.tanh(shaped);
+    const low = onePole(shaped, lp, 0.08 + bass * 0.05);
+    lp = low;
+    const mids = shaped - low;
+    let colored = shaped * (0.55 + treble * 0.7) + low * (0.35 + bass * 0.9) + mids * (0.4 + mid * 1.1);
+    colored *= 0.75 + presence * 0.45;
+    cabState = onePole(colored, cabState, cabCut);
+    colored = cabState;
+    const t = i / sampleRate;
+    const chorusDelay = chorusBase + Math.round(Math.sin(2 * Math.PI * 1.15 * t) * chorusDepth);
+    const cIdx = (i - Math.max(1, chorusDelay) + n * 4) % n;
+    const chorused = chorus > 0.01 && cIdx < i ? colored * (1 - chorus * 0.45) + (out[cIdx] ?? colored) * chorus * 0.45 : colored;
+    delayBuf[dIdx] = chorused + (delayBuf[dIdx] ?? 0) * delayMix * 0.35;
+    const delayed = delayBuf[(dIdx - Math.floor(sampleRate * 0.28) + delayLen) % delayLen] ?? 0;
+    dIdx = (dIdx + 1) % delayLen;
+    verbBuf[vIdx] = chorused * 0.6 + (verbBuf[vIdx] ?? 0) * 0.45;
+    const room = verbBuf[(vIdx - Math.floor(sampleRate * 0.07) + verbLen) % verbLen] ?? 0;
+    vIdx = (vIdx + 1) % verbLen;
+    let wet = chorused + delayed * delayMix * 0.45 + room * verb * 0.35;
+    dull = onePole(wet, dull, lofiCut);
+    wet = wet * (1 - lofi * 0.85) + dull * lofi * 0.85;
+    const edge = Math.min(1, i / 32, (n - i) / 48);
+    out[i] = wet * edge * 0.55;
   }
   return out;
 }
@@ -275,11 +364,153 @@ export function onsetTimes(samples: Float32Array, sampleRate: number): number[] 
   return times;
 }
 
+function shaperCurve(family: PlaybackPatch["family"]) {
+  const curve = new Float32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const x = (i / 255) * 2 - 1;
+    if (family === "fuzz") curve[i] = Math.tanh(x * 2.4) + 0.18 * x * x * Math.sign(x);
+    else if (family === "acoustic") curve[i] = Math.tanh(x * 0.8);
+    else if (family === "high-gain") curve[i] = Math.tanh(x * 2.8);
+    else if (family === "crunch") curve[i] = Math.tanh(x * 1.8);
+    else curve[i] = Math.tanh(x * 1.15);
+  }
+  return curve;
+}
+
+class ToneRack {
+  readonly input: GainNode;
+  private readonly drive: GainNode;
+  private readonly shaper: WaveShaperNode;
+  private readonly bass: BiquadFilterNode;
+  private readonly mid: BiquadFilterNode;
+  private readonly treble: BiquadFilterNode;
+  private readonly cab: BiquadFilterNode;
+  private readonly chorusDelay: DelayNode;
+  private readonly chorusDepth: GainNode;
+  private readonly chorusMix: GainNode;
+  private readonly delayGain: GainNode;
+  private readonly verbGain: GainNode;
+  private readonly lofi: BiquadFilterNode;
+  private family: PlaybackPatch["family"] = "clean";
+  private readonly ctx: AudioContext;
+
+  constructor(ctx: AudioContext, destination: AudioNode) {
+    this.ctx = ctx;
+    this.input = ctx.createGain();
+    const pre = ctx.createBiquadFilter();
+    pre.type = "highpass";
+    pre.frequency.value = 80;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -24;
+    comp.ratio.value = 2;
+    comp.knee.value = 8;
+    this.drive = ctx.createGain();
+    this.shaper = ctx.createWaveShaper();
+    this.shaper.curve = shaperCurve("clean");
+    this.bass = ctx.createBiquadFilter();
+    this.bass.type = "lowshelf";
+    this.bass.frequency.value = 140;
+    this.mid = ctx.createBiquadFilter();
+    this.mid.type = "peaking";
+    this.mid.frequency.value = 750;
+    this.mid.Q.value = 0.8;
+    this.treble = ctx.createBiquadFilter();
+    this.treble.type = "highshelf";
+    this.treble.frequency.value = 2800;
+    this.cab = ctx.createBiquadFilter();
+    this.cab.type = "lowpass";
+    this.cab.frequency.value = 4500;
+    this.chorusDelay = ctx.createDelay(0.05);
+    this.chorusDelay.delayTime.value = 0.014;
+    this.chorusDepth = ctx.createGain();
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 1.15;
+    lfo.connect(this.chorusDepth);
+    this.chorusDepth.connect(this.chorusDelay.delayTime);
+    lfo.start();
+    this.chorusMix = ctx.createGain();
+    this.chorusMix.gain.value = 0;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.28;
+    this.delayGain = ctx.createGain();
+    this.delayGain.gain.value = 0;
+    const delayBack = ctx.createGain();
+    delayBack.gain.value = 0.28;
+    const verb = ctx.createDelay(1);
+    verb.delayTime.value = 0.09;
+    this.verbGain = ctx.createGain();
+    this.verbGain.gain.value = 0;
+    this.lofi = ctx.createBiquadFilter();
+    this.lofi.type = "lowpass";
+    this.lofi.frequency.value = 8000;
+    const out = ctx.createGain();
+    out.gain.value = 0.8;
+    this.input.connect(pre);
+    pre.connect(comp);
+    comp.connect(this.drive);
+    this.drive.connect(this.shaper);
+    this.shaper.connect(this.bass);
+    this.bass.connect(this.mid);
+    this.mid.connect(this.treble);
+    this.treble.connect(this.cab);
+    this.cab.connect(out);
+    this.cab.connect(this.chorusDelay);
+    this.chorusDelay.connect(this.chorusMix);
+    this.chorusMix.connect(out);
+    this.cab.connect(delay);
+    delay.connect(this.delayGain);
+    this.delayGain.connect(out);
+    this.delayGain.connect(delayBack);
+    delayBack.connect(delay);
+    this.cab.connect(verb);
+    verb.connect(this.verbGain);
+    this.verbGain.connect(out);
+    out.connect(this.lofi);
+    this.lofi.connect(destination);
+  }
+
+  apply(patch: PlaybackPatch, fade = 0.03) {
+    const now = this.ctx.currentTime;
+    const at = now + Math.min(0.04, Math.max(0.02, fade));
+    const ramp = (param: AudioParam, value: number) => {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(param.value, now);
+      param.linearRampToValueAtTime(value, at);
+    };
+    const drive =
+      patch.family === "fuzz" ? 4 + patch.gain * 1.6 : patch.family === "high-gain" ? 3 + patch.gain * 1.3 : patch.family === "crunch" ? 1.2 + patch.gain * 0.7 : patch.family === "clean" ? 0.7 + patch.gain * 0.2 : 0.5 + patch.gain * 0.1;
+    ramp(this.drive.gain, drive);
+    if (patch.family !== this.family) {
+      this.shaper.curve = shaperCurve(patch.family);
+      this.family = patch.family;
+    }
+    ramp(this.bass.gain, (patch.bass - 5) * 3);
+    ramp(this.mid.gain, (patch.mid - 5) * 4);
+    ramp(this.treble.gain, (patch.treble - 5) * 3);
+    const tight = patch.tightness ?? 4;
+    const lofi = patch.loFi ?? 0;
+    const cabHz = Math.max(900, (patch.family === "acoustic" ? 7000 : 2200 + (10 - tight) * 180) - lofi * 140);
+    ramp(this.cab.frequency, cabHz);
+    ramp(this.lofi.frequency, Math.max(900, 7000 - lofi * 580));
+    ramp(this.chorusDepth.gain, 0.001 + (patch.chorus ?? 0) * 0.00045);
+    ramp(this.chorusMix.gain, (patch.chorus ?? 0) / 10 * 0.55);
+    ramp(this.delayGain.gain, (patch.delay ?? 0) / 10 * 0.4);
+    ramp(this.verbGain.gain, (patch.reverb ?? 0) / 10 * 0.35);
+    const globalTone = globalThis as { __fretPatch?: { family: string; gain: number; chorus: number; loFi: number } ; __fretLastTone?: string };
+    globalTone.__fretPatch = { family: patch.family, gain: patch.gain, chorus: patch.chorus ?? 0, loFi: patch.loFi ?? 0 };
+    globalTone.__fretLastTone = patch.family;
+  }
+}
+
 export class TabPlayerEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private rack: ToneRack | null = null;
   private timer: number | null = null;
   private sources: AudioBufferSourceNode[] = [];
+  private patchFor: ((sectionIndex: number) => PlaybackPatch | null) | null = null;
+  private usingPatch = false;
+  private lastSection = -1;
   playing = false;
   colIndex = 0;
   sectionIndex = 0;
@@ -299,6 +530,12 @@ export class TabPlayerEngine {
       this.master.gain.value = 0.85;
       this.master.connect(this.ctx.destination);
     }
+    if (!this.rack) this.rack = new ToneRack(this.ctx, this.master);
+  }
+
+  applyLivePatch(patch: PlaybackPatch | null) {
+    if (!patch) return;
+    this.rack?.apply(patch, 0.03);
   }
 
   stop() {
@@ -325,25 +562,31 @@ export class TabPlayerEngine {
       this.playing = false;
       return;
     }
-    const heard = program.events[0]?.tone;
-    if (typeof globalThis !== "undefined") {
-      (globalThis as { __fretLastTone?: string }).__fretLastTone = heard;
+    this.usingPatch = opts.toneMode === "original" && !!opts.patchFor;
+    this.patchFor = opts.patchFor ?? null;
+    this.lastSection = -1;
+    const opening = this.usingPatch ? this.patchFor?.(program.view[0]?.sectionIndex ?? opts.sectionIndex ?? 0) : null;
+    if (opening) this.applyLivePatch(opening);
+    else if (typeof globalThis !== "undefined") {
+      (globalThis as { __fretLastTone?: string }).__fretLastTone = opts.toneMode && opts.toneMode !== "original" ? opts.toneMode : program.events[0]?.tone;
     }
     const ctx = this.ctx;
     const master = this.master;
     const origin = ctx.currentTime + 0.05;
     const live = new Map<string, AudioBufferSourceNode>();
     const arm = (ev: ScheduledNote) => {
-      const seconds = ev.palm ? 0.18 : ev.tone === "distorted" ? 0.55 : ev.tone === "clean" ? 0.7 : 0.95;
+      const forced = opts.toneMode && opts.toneMode !== "original" ? opts.toneMode : ev.tone;
+      const seconds = ev.palm ? 0.18 : forced === "distorted" ? 0.55 : forced === "clean" ? 0.7 : 0.95;
       const velocity = ev.soft ? 0.35 : ev.palm ? 0.6 : 1;
       const samples = renderPluck({
         freq: ev.freq,
         sampleRate: ctx.sampleRate,
         seconds,
-        tone: ev.tone,
+        tone: this.usingPatch ? "clean" : forced,
         palm: ev.palm,
         velocity,
         seed: hashSeed(ev.freq, ev.tone, ev.colIndex + 1),
+        dry: this.usingPatch,
       });
       const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
       buffer.copyToChannel(new Float32Array(samples), 0);
@@ -357,7 +600,8 @@ export class TabPlayerEngine {
         src.playbackRate.linearRampToValueAtTime(1.012, when + ev.durSec * 0.35);
         src.playbackRate.linearRampToValueAtTime(0.99, when + ev.durSec * 0.7);
       }
-      src.connect(master);
+      if (this.usingPatch && this.rack) src.connect(this.rack.input);
+      else src.connect(master);
       const key = `${ev.trackIndex}:${ev.stringIndex}`;
       const prev = live.get(key);
       if (prev) {
@@ -397,6 +641,11 @@ export class TabPlayerEngine {
         else break;
       }
       if (current) {
+        if (this.usingPatch && current.sectionIndex !== this.lastSection) {
+          this.lastSection = current.sectionIndex;
+          const nextPatch = this.patchFor?.(current.sectionIndex);
+          if (nextPatch) this.applyLivePatch(nextPatch);
+        }
         this.colIndex = current.colIndex;
         this.sectionIndex = current.sectionIndex;
         this.onTick?.({
