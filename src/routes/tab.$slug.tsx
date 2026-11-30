@@ -128,18 +128,39 @@ function TabPage() {
     })),
   };
 
+  function performed(toneMap: Record<string, GuitarTone>, muteList: number[], soloIndex: number | null) {
+    return {
+      ...song,
+      tracks: song.tracks.map((track, i) => ({
+        ...track,
+        tone: toneMap[track.id] ?? trackTone(song, track),
+        muted: soloIndex !== null ? i !== soloIndex : muteList.includes(i),
+      })),
+    };
+  }
+
+  async function start(next?: { tempo?: number; tones?: Record<string, GuitarTone> }) {
+    const hasNotes = song.tracks.some((track) => track.sections.some((section) => section.cols.some((column) => column.n.length)));
+    if (!hasNotes) return;
+    const tempoNow = next?.tempo ?? tempo;
+    setPlaying(true);
+    await engine.current.play(performed(next?.tones ?? tones, muted, solo), {
+      tempo: tempoNow,
+      trackIndex,
+      loop,
+      sectionIndex,
+      startCol: col >= 0 ? col : 0,
+    });
+    if (!engine.current.playing) setPlaying(false);
+  }
+
   async function togglePlay() {
-    const e = engine.current;
     if (playing) {
-      e.stop();
+      engine.current.stop();
       setPlaying(false);
       return;
     }
-    const hasNotes = song.tracks.some((track) => track.sections.some((section) => section.cols.some((column) => column.n.length)));
-    if (!hasNotes) return;
-    setPlaying(true);
-    await e.play(played, { tempo, trackIndex, loop, sectionIndex, startCol: col >= 0 ? col : 0 });
-    if (!e.playing) setPlaying(false);
+    await start();
   }
 
   return (
@@ -304,7 +325,12 @@ function TabPage() {
                 <select
                   aria-label={`${t.name} tone`}
                   value={tones[t.id] ?? trackTone(song, t)}
-                  onChange={(e) => setTones((curr) => ({ ...curr, [t.id]: e.target.value as GuitarTone }))}
+                  onChange={(e) => {
+                    const tone = e.target.value as GuitarTone;
+                    const next = { ...tones, [t.id]: tone };
+                    setTones(next);
+                    if (playing) void start({ tones: next });
+                  }}
                   className="h-8 rounded-sm border border-border bg-bg px-1 text-[10px]"
                 >
                   <option value="acoustic">Acoustic</option>
@@ -339,6 +365,7 @@ function TabPage() {
                 }
               >
                 {section.name}
+                {section.accuracy ? ` · ${ACCURACY_LABEL[section.accuracy]}` : ""}
               </button>
             ))}
             <button
@@ -367,9 +394,13 @@ function TabPage() {
               <input
                 type="range"
                 min={40}
-                max={180}
+                max={220}
                 value={tempo}
-                onChange={(e) => setTempo(Number(e.target.value))}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setTempo(next);
+                  if (playing) void start({ tempo: next });
+                }}
               />
               <span className="tabular-nums text-fg">{tempo}</span>
             </label>
