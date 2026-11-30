@@ -21,7 +21,12 @@ const OPEN: Record<string, Array<number | "x">> = {
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
-export function fretForFreq(freq: number, tuning: string[], prev?: { s: number; f: number }): { s: number; f: number } | null {
+export function fretForFreq(
+  freq: number,
+  tuning: string[],
+  prev?: { s: number; f: number },
+  center = 5,
+): { s: number; f: number } | null {
   if (!Number.isFinite(freq) || freq < 40 || freq > 1400) return null;
   let bestS = 0;
   let bestF = 0;
@@ -30,9 +35,9 @@ export function fretForFreq(freq: number, tuning: string[], prev?: { s: number; 
     const base = noteFreq(tuning[s] ?? "E2");
     for (let f = 0; f <= 15; f++) {
       const cents = Math.abs(Math.log2((base * 2 ** (f / 12)) / freq));
-      const jump = prev ? Math.abs(f - prev.f) * 0.008 + (s === prev.s ? 0 : 0.015) : 0;
-      const score = cents + (f > 12 ? 0.04 : f > 7 ? 0.01 : 0) + jump;
-      if (score < bestErr - 1e-9 || (Math.abs(score - bestErr) < 1e-6 && f < bestF)) {
+      const jump = prev ? Math.abs(f - prev.f) * 0.01 + (s === prev.s ? 0 : 0.02) : 0;
+      const score = cents + Math.abs(f - center) * 0.008 + jump;
+      if (score < bestErr - 1e-9 || (Math.abs(score - bestErr) < 1e-6 && Math.abs(f - center) < Math.abs(bestF - center))) {
         bestErr = score;
         bestS = s;
         bestF = f;
@@ -85,15 +90,21 @@ function hears(buf: Float32Array, sampleRate: number, freq: number): boolean {
   return on > off * 4;
 }
 
-export function analyzeFrame(buf: Float32Array, sampleRate: number, tuning: string[], prev?: { s: number; f: number }): FrameRead {
+export function analyzeFrame(
+  buf: Float32Array,
+  sampleRate: number,
+  tuning: string[],
+  prev?: { s: number; f: number },
+  center = 5,
+): FrameRead {
   const empty = { melody: null, chord: null, pc: null };
   for (const [name, pitches] of Object.entries(OPEN_PITCHES)) {
     const hits = pitches.filter((freq) => hears(buf, sampleRate, freq)).length;
-    if (hits >= 3) {
+    if (hits >= pitches.length - 1) {
       const frets = OPEN[name];
       if (!frets) break;
       return {
-        melody: fretForFreq(pitches[0]!, tuning),
+        melody: fretForFreq(pitches[0]!, tuning, prev, center),
         chord: frets.flatMap((f, s) => (f === "x" ? [] : [{ s, f }])),
         pc: name.startsWith("E") ? 4 : name.startsWith("A") ? 9 : 7,
       };
@@ -103,8 +114,8 @@ export function analyzeFrame(buf: Float32Array, sampleRate: number, tuning: stri
   if (!freq) return empty;
   const fundamental = tonePower(buf, sampleRate, freq);
   const below = freq / 2 > 70 ? tonePower(buf, sampleRate, freq / 2) : 0;
-  if (below > fundamental * 0.85) freq /= 2;
-  const melody = fretForFreq(freq, tuning, prev);
+  if (below > fundamental * 1.2) freq /= 2;
+  const melody = fretForFreq(freq, tuning, prev, center);
   const pc = ((Math.round(69 + 12 * Math.log2(freq / 440)) % 12) + 12) % 12;
   const lag = Math.round(sampleRate / freq);
   const fund = corrAt(buf, lag);
@@ -200,30 +211,51 @@ export function detectTempo(channel: Float32Array, sampleRate: number): number {
       bestBpm = bpm;
     }
   }
-  return bestBpm;
-}
-
-function guessKey(pcs: number[]): string {
-  if (!pcs.length) return "C major";
-  const hist = Array.from({ length: 12 }, () => 0);
-  for (const pc of pcs) hist[pc] = (hist[pc] ?? 0) + 1;
-  let best = 0;
-  let bestScore = -Infinity;
-  for (let tonic = 0; tonic < 12; tonic++) {
-    const major = MAJOR_W.reduce((sum, weight, step) => sum + weight * (hist[(tonic + step) % 12] ?? 0), 0);
-    const minor = MINOR_W.reduce((sum, weight, step) => sum + weight * (hist[(tonic + step) % 12] ?? 0), 0);
-    if (major > bestScore) {
-      bestScore = major;
-      best = tonic;
+  const align = (bpm: number) => {
+    const period = 60 / bpm / hopSec;
+    let peaks = 0;
+    let onGrid = 0;
+    for (let i = 1; i < env.length - 1; i++) {
+      if (env[i]! <= env[i - 1]! || env[i]! < env[i + 1]! || env[i]! <= 0) continue;
+      peaks++;
+      const phase = (i % period) / period;
+      if (Math.min(phase, 1 - phase) < 0.16) onGrid++;
     }
-    if (minor > bestScore) {
-      bestScore = minor;
-      best = tonic + 12;
+    return peaks ? onGrid / peaks : 0;
+  };
+  let pick = bestBpm;
+  let bestAlign = -1;
+  for (const candidate of [bestBpm, bestBpm / 2, bestBpm * 2]) {
+    const bpm = Math.round(candidate);
+    if (bpm < 70 || bpm > 180) continue;
+    const score = align(bpm);
+    if (score > bestAlign + 0.03) {
+      bestAlign = score;
+      pick = bpm;
     }
   }
-  const minor = best >= 12;
-  const name = NAMES[best % 12] ?? "C";
-  return minor ? `${name} minor` : `${name} major`;
+  return pick;
+}
+
+function guessKey(pcs: number[], bass: number[] = []): string {
+  if (!pcs.length) return "C major";
+  const hist = Array.from({ length: 12 }, () => 0);
+  const bassHist = Array.from({ length: 12 }, () => 0);
+  for (const pc of pcs) hist[pc] = (hist[pc] ?? 0) + 1;
+  for (const pc of bass) bassHist[pc] = (bassHist[pc] ?? 0) + 1;
+  const scores: Array<{ tonic: number; minor: boolean; score: number }> = [];
+  for (let tonic = 0; tonic < 12; tonic++) {
+    const major = MAJOR_W.reduce((sum, weight, step) => sum + weight * (hist[(tonic + step) % 12] ?? 0), 0) + (bassHist[tonic] ?? 0) * 4;
+    const minor = MINOR_W.reduce((sum, weight, step) => sum + weight * (hist[(tonic + step) % 12] ?? 0), 0) + (bassHist[tonic] ?? 0) * 4;
+    scores.push({ tonic, minor: false, score: major }, { tonic, minor: true, score: minor });
+  }
+  scores.sort((a, b) => b.score - a.score);
+  let chosen = scores[0]!;
+  const topBass = bassHist.indexOf(Math.max(...bassHist));
+  const relative = scores.find((row) => row.minor && row.tonic === (chosen.tonic + 9) % 12);
+  if (!chosen.minor && relative && topBass === relative.tonic && relative.score > chosen.score * 0.82) chosen = relative;
+  const name = NAMES[chosen.tonic] ?? "C";
+  return chosen.minor ? `${name} minor` : `${name} major`;
 }
 
 export function transcribeChannel(
@@ -238,13 +270,25 @@ export function transcribeChannel(
   const sixteenthsPerSec = (bpm / 60) * 4;
   const hop = Math.floor(sampleRate * 0.05);
   const win = Math.floor(sampleRate * 0.08);
+  const pitches: number[] = [];
+  for (let i = 0; i + win < used.length; i += hop * 2) {
+    const freq = detectPitch(used.subarray(i, i + win), sampleRate, 0.004);
+    if (freq) pitches.push(freq);
+  }
+  pitches.sort((a, b) => a - b);
+  const mid = pitches[Math.floor(pitches.length / 2)] ?? 220;
+  const center = fretForFreq(mid, tuning)?.f ?? 5;
   const slots = new Map<number, { notes: Array<{ s: number; f: number }>; chord: boolean; pc: number | null }>();
   const pcs: number[] = [];
+  const bass: number[] = [];
   let chordBeats = 0;
   let prev: { s: number; f: number } | undefined;
   for (let i = 0; i + win < used.length; i += hop) {
-    const frame = analyzeFrame(used.subarray(i, i + win), sampleRate, tuning, prev);
-    if (frame.pc !== null) pcs.push(frame.pc);
+    const frame = analyzeFrame(used.subarray(i, i + win), sampleRate, tuning, prev, center);
+    if (frame.pc !== null) {
+      pcs.push(frame.pc);
+      bass.push(frame.pc);
+    }
     const notes = frame.chord ?? (frame.melody ? [frame.melody] : []);
     if (!notes.length) continue;
     if (frame.melody) prev = frame.melody;
@@ -275,7 +319,7 @@ export function transcribeChannel(
     difficulty: 2,
     tuning,
     capo: 0,
-    key: guessKey(pcs),
+    key: guessKey(pcs, bass),
     bpm,
     timeSig: [4, 4],
     techniques: [],

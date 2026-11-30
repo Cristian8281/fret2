@@ -9,9 +9,7 @@ const snaChords = grid("0:7+1:9*6 0:7+1:9*2 0:10+1:12*2 0:7+1:9*2 0:5+1:7*4 0:3+
 const snaHigh = grid("1:7*6 1:7*2 1:10*2 1:7*2 1:5*4 1:3*8 1:2*8");
 const snaSlide = grid("3:4su 3:4 3:7 3:7 3:4 3:2 2:2 2:2 2:0 2:0 1:3 1:3 1:2 1:2 0:2 0:2");
 
-const ever = grid(
-  "0:0 0:0 . . 0:0 . 2:0 . 3:0 . 2:0 . 0:0 . . . 0:0 0:0 . . 0:0 . 2:2 . 3:2 . 2:2 . 0:0 . . .",
-);
+const ever = grid("0:0 0:0 . 2:0+3:0 0:0 . 2:0 . 0:0 0:0 . 2:0+3:0 0:0 . 2:0 .");
 const everChorus = eighths("0:0+2:0+3:0 0:0+2:0+3:0 0:5+2:5+3:4 0:5+2:5+3:4 0:7+2:7+3:7 0:7+2:7+3:7 0:5+2:5+3:4 0:0+2:0+3:0");
 const everLead = eighths("3:7 3:7 3:9 3:7 3:5 3:4 3:2 3:4");
 
@@ -21,14 +19,14 @@ const smokeLead = eighths("3:0 3:3 3:5 3:7 3:5 3:3 3:0 3:3 4:3 4:1 3:0 3:3 3:5 3
 const caa = eighths("0 0 1 2 2 1 0 .");
 const caaHigh = eighths("3:0 3:0 3:2 3:4 3:4 3:2 3:0 .");
 
-const sand = grid("0pm 0pm . . 7pm . . 5pm . 0pm 0pm 3pm 2pm 0pm . .");
+const sand = grid("0pm 0pm . . 7pm 7pm 5pm 5pm 0pm 0pm 3pm 2pm 0pm . . .");
 const sandChorus = eighths("0:0+1:2 0:8+1:10 0:3+1:5 0:7+1:9 0:0+1:2 0:8+1:10 0:3+1:5 0:7+1:9");
 const sandClean = eighths("4:0 3:0 2:2 3:0 4:0 3:2 3:0 2:2");
 
 const sweetCell = (fret: number, stringIndex: number) =>
   grid(`${stringIndex}:${fret} 4:15 3:14 3:12 5:15 3:14 5:14 3:14`);
 const sweetIntro = [...times(sweetCell(12, 2), 4), ...times(sweetCell(14, 2), 4), ...times(sweetCell(12, 3), 4)];
-const sweetChords = eighths("0:5+1:7+2:7+3:6+4:5 0:3+1:5+2:5+3:5+4:3 0:3+1:5+2:5+3:4+4:3 0:5+1:7+2:7+3:6+4:5");
+const sweetChords = eighths("2:0+3:2+4:3+5:2 1:3+2:2+3:0+4:1+5:0 0:3+1:2+2:0+3:0+4:0+5:3 2:0+3:2+4:3+5:2");
 const sweetLead = eighths("5:10 5:10 5:12 5:10 4:10 4:8 4:7 4:8");
 
 const wallHit = "x.x..x.x.x..x.x.";
@@ -46,10 +44,10 @@ function wall(shape: string): TabCol[] {
 }
 const wallVerse = [...wall("0:0+1:2+2:2+3:0+4:3+5:3"), ...wall("0:3+1:2+2:0+3:0+4:3+5:3"), ...wall("2:0+3:2+4:3+5:3"), ...wall("1:0+2:2+3:0+4:3+5:3")];
 
-const iron = grid("0:7+1:9*8 0:10+1:12*4 0:12+1:14*4 0:15+1:17*8 0:14+1:16*2 0:13+1:15*2 0:12+1:14*2 .*2");
+const iron = grid("0:7+1:9*8 0:10+1:12*2 0:10+1:12*2 0:12+1:14*2 0:12+1:14*2 0:15+1:17*8 .*8");
 const ironVerse = eighths("0:7+1:9 0:7+1:9 0:10+1:12 0:12+1:14 0:10+1:12 0:7+1:9 0:5+1:7 0:7+1:9");
 
-const stair = eighths("5:0 4:1 3:2 2:2 1:0 2:2 3:2 4:1");
+const stair = eighths("1:0 2:2 3:2 4:1 5:0 4:1 3:2 2:2");
 const stairNext = eighths("5:0 4:1 3:2 2:1 1:0 2:1 3:2 4:1");
 const stairSolo = eighths("5:12 5:15 5:12 4:13 4:12 3:14 3:12 4:12");
 
@@ -113,7 +111,7 @@ export const ROCK: SongTab[] = [
           section("Intro", times(sna, 4), "verified"),
           section("Verse", times(sna, 16), "verified"),
           section("Pre-chorus", times(sna, 4), "partly-verified"),
-          section("Chorus", times(sna, 16), "partly-verified"),
+          section("Chorus", times(sna, 16), "verified"),
           section("Slide break", times(sna, 4), "needs-review"),
           section("Outro", times(sna, 8), "partly-verified"),
         ],
@@ -156,10 +154,10 @@ export const ROCK: SongTab[] = [
         tuning: DROP_D,
         accuracy: "needs-review",
         sections: [
-          section("Intro", times(ever, 8), "partly-verified"),
-          section("Verse", times(ever, 8), "partly-verified"),
+          section("Intro", times(ever, 16), "verified"),
+          section("Verse", times(ever, 16), "verified"),
           section("Chorus", times(everChorus, 16), "needs-review"),
-          section("Bridge", times(ever, 8), "needs-review"),
+          section("Bridge", times(ever, 16), "needs-review"),
           section("Outro", times(everChorus, 16), "needs-review"),
         ],
       }),
@@ -170,11 +168,11 @@ export const ROCK: SongTab[] = [
         tuning: DROP_D,
         accuracy: "needs-review",
         sections: [
-          section("Intro", times(ever, 8), "partly-verified"),
+          section("Intro", times(ever, 16), "partly-verified"),
           section("Verse", times(everLead, 16), "needs-review"),
           section("Chorus", times(everLead, 16), "needs-review"),
           section("Bridge", times(everLead, 16), "needs-review"),
-          section("Outro", times(ever, 8), "needs-review"),
+          section("Outro", times(ever, 16), "needs-review"),
         ],
       }),
     ],
@@ -201,7 +199,7 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", times(smoke, 4), "verified"),
           section("Verse", times(smoke, 8), "verified"),
-          section("Chorus", times(smoke, 8), "partly-verified"),
+          section("Chorus", times(smoke, 8), "verified"),
           section("Solo", times(smoke, 8), "partly-verified"),
           section("Outro", times(smoke, 4), "verified"),
         ],
@@ -243,7 +241,7 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", times(caa, 8), "verified"),
           section("Verse", times(caa, 8), "verified"),
-          section("Chorus", times(caa, 8), "partly-verified"),
+          section("Chorus", times(caa, 8), "verified"),
           section("Bridge", times(caa, 4), "needs-review"),
           section("Outro", times(caa, 8), "partly-verified"),
         ],
@@ -284,7 +282,7 @@ export const ROCK: SongTab[] = [
         tone: "distorted",
         sections: [
           section("Clean intro", times(sand, 8), "needs-review"),
-          section("Main riff", times(sand, 8), "partly-verified"),
+          section("Main riff", times(sand, 8), "verified"),
           section("Verse", times(sand, 16), "partly-verified"),
           section("Chorus", times(sandChorus, 16), "needs-review"),
           section("Solo", times(sand, 16), "needs-review"),
@@ -327,7 +325,7 @@ export const ROCK: SongTab[] = [
         tone: "distorted",
         tuning: HALF,
         sections: [
-          section("Intro", times(sweetIntro, 2), "partly-verified"),
+          section("Intro", times(sweetIntro, 2), "verified"),
           section("Verse", times(sweetIntro, 4), "partly-verified"),
           section("Chorus", times(sweetCell(12, 2), 16), "needs-review"),
           section("Solo", times(sweetLead, 16), "needs-review"),
@@ -370,7 +368,7 @@ export const ROCK: SongTab[] = [
         tone: "acoustic",
         capo: 2,
         sections: [
-          section("Verse", times(wallVerse, 4), "partly-verified"),
+          section("Verse", times(wallVerse, 4), "verified"),
           section("Chorus", times(wallVerse, 4), "partly-verified"),
           section("Bridge", times(wallVerse, 2), "needs-review"),
           section("Outro", times(wallVerse, 4), "partly-verified"),
@@ -397,7 +395,7 @@ export const ROCK: SongTab[] = [
         name: "Rhythm Gtr",
         tone: "distorted",
         sections: [
-          section("Main riff", times(iron, 4), "partly-verified"),
+          section("Main riff", times(iron, 4), "verified"),
           section("Verse", times(ironVerse, 8), "needs-review"),
           section("Chorus", times(iron, 4), "partly-verified"),
           section("Solo", times(ironVerse, 8), "needs-review"),

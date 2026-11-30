@@ -118,6 +118,12 @@ describe("preview transcription", () => {
     for (let i = 0; i < mid.length; i += midStep) mid[i] = 1;
     const midBpm = detectTempo(mid, sampleRate);
     assert.ok(Math.abs(midBpm - 100) <= 4, `mid bpm ${midBpm}`);
+    const fast = new Float32Array(sampleRate * 4);
+    const fastStep = Math.floor((sampleRate * 60) / 174);
+    for (let i = 0; i < fast.length; i += fastStep) {
+      for (let j = 0; j < 20 && i + j < fast.length; j++) fast[i + j] = 1;
+    }
+    assert.ok(Math.abs(detectTempo(fast, sampleRate) - 174) <= 4);
     const tab = transcribeChannel(buf, sampleRate, {
       title: "Synthetic",
       artist: "Test",

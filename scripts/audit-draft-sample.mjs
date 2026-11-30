@@ -2,36 +2,36 @@ import { MPEGDecoder } from "mpg123-decoder";
 import { transcribeChannel } from "../src/lib/fretforge/transcribe-buffer.ts";
 
 const SAMPLE = [
-  ["Everlong", "Foo Fighters", 158, "rock"],
-  ["Wonderwall", "Oasis", 87, "rock"],
-  ["Smoke on the Water", "Deep Purple", 114, "rock"],
-  ["Come As You Are", "Nirvana", 120, "rock"],
-  ["Enter Sandman", "Metallica", 123, "metal"],
-  ["Seven Nation Army", "The White Stripes", 124, "rock"],
-  ["Sweet Child O' Mine", "Guns N' Roses", 125, "rock"],
-  ["Hotel California", "Eagles", 74, "rock"],
-  ["Iron Man", "Black Sabbath", 76, "metal"],
-  ["Blackbird", "The Beatles", 94, "folk"],
-  ["Billie Jean", "Michael Jackson", 117, "pop"],
-  ["Blinding Lights", "The Weeknd", 171, "pop"],
-  ["Shape of You", "Ed Sheeran", 96, "pop"],
-  ["As It Was", "Harry Styles", 174, "pop"],
-  ["Bad Guy", "Billie Eilish", 135, "pop"],
-  ["Levitating", "Dua Lipa", 103, "pop"],
-  ["Lose Yourself", "Eminem", 86, "hip-hop"],
-  ["HUMBLE.", "Kendrick Lamar", 150, "hip-hop"],
-  ["Crazy in Love", "Beyonce", 99, "r&b"],
-  ["Get Lucky", "Daft Punk", 116, "electronic"],
-  ["One More Time", "Daft Punk", 123, "electronic"],
-  ["Levels", "Avicii", 126, "electronic"],
-  ["Jolene", "Dolly Parton", 126, "country"],
-  ["Fast Car", "Tracy Chapman", 104, "folk"],
-  ["Mr. Brightside", "The Killers", 148, "indie"],
-  ["Take Me Out", "Franz Ferdinand", 137, "indie"],
-  ["Bohemian Rhapsody", "Queen", 72, "rock"],
-  ["Smells Like Teen Spirit", "Nirvana", 117, "rock"],
-  ["Beat It", "Michael Jackson", 139, "pop"],
-  ["Rolling in the Deep", "Adele", 105, "pop"],
+  ["Everlong", "Foo Fighters", 158, "D", "rock"],
+  ["Wonderwall", "Oasis", 87, "F#", "rock"],
+  ["Smoke on the Water", "Deep Purple", 114, "G", "rock"],
+  ["Come As You Are", "Nirvana", 120, "E", "rock"],
+  ["Enter Sandman", "Metallica", 123, "E", "metal"],
+  ["Seven Nation Army", "The White Stripes", 124, "E", "rock"],
+  ["Sweet Child O' Mine", "Guns N' Roses", 125, "Db", "rock"],
+  ["Hotel California", "Eagles", 74, "B", "rock"],
+  ["Iron Man", "Black Sabbath", 76, "B", "metal"],
+  ["Blackbird", "The Beatles", 94, "G", "folk"],
+  ["Billie Jean", "Michael Jackson", 117, "F#", "pop"],
+  ["Blinding Lights", "The Weeknd", 171, "F", "pop"],
+  ["Shape of You", "Ed Sheeran", 96, "C#", "pop"],
+  ["As It Was", "Harry Styles", 174, "F#", "pop"],
+  ["Bad Guy", "Billie Eilish", 135, "G", "pop"],
+  ["Levitating", "Dua Lipa", 103, "B", "pop"],
+  ["Lose Yourself", "Eminem", 86, "D", "hip-hop"],
+  ["HUMBLE.", "Kendrick Lamar", 150, "E", "hip-hop"],
+  ["Crazy in Love", "Beyonce", 99, "D", "r&b"],
+  ["Get Lucky", "Daft Punk", 116, "B", "electronic"],
+  ["One More Time", "Daft Punk", 123, "F", "electronic"],
+  ["Levels", "Avicii", 126, "C#", "electronic"],
+  ["Jolene", "Dolly Parton", 126, "C#", "country"],
+  ["Fast Car", "Tracy Chapman", 104, "A", "folk"],
+  ["Mr. Brightside", "The Killers", 148, "D", "indie"],
+  ["Take Me Out", "Franz Ferdinand", 137, "D", "indie"],
+  ["Bohemian Rhapsody", "Queen", 72, "Bb", "rock"],
+  ["Smells Like Teen Spirit", "Nirvana", 117, "F", "rock"],
+  ["Beat It", "Michael Jackson", 139, "E", "pop"],
+  ["Rolling in the Deep", "Adele", 105, "C", "pop"],
 ];
 
 const decoder = new MPEGDecoder();
@@ -55,8 +55,8 @@ async function preview(title, artist) {
 }
 
 const rows = [];
-for (const [title, artist, bpm, genre] of SAMPLE) {
-  const row = { title, artist, genre, expectedBpm: bpm, detectedBpm: null, key: "", notes: 0, fretMin: null, fretMax: null, error: "" };
+for (const [title, artist, bpm, tonic, genre] of SAMPLE) {
+  const row = { title, artist, genre, expectedBpm: bpm, tonic, detectedBpm: null, key: "", keyOk: false, notes: 0, fretMin: null, fretMax: null, lowHeavy: false, error: "" };
   try {
     const audio = await preview(title, artist);
     if (!audio) {
@@ -66,9 +66,12 @@ for (const [title, artist, bpm, genre] of SAMPLE) {
       const frets = tab.tracks[0].sections[0].cols.flatMap((col) => col.n.map((note) => note.f));
       row.detectedBpm = tab.bpm;
       row.key = tab.key;
+      row.keyOk = tab.key.startsWith(tonic);
       row.notes = frets.length;
       row.fretMin = frets.length ? Math.min(...frets) : null;
       row.fretMax = frets.length ? Math.max(...frets) : null;
+      const high = frets.filter((fret) => fret >= 5).length;
+      row.lowHeavy = frets.length > 0 && high / frets.length < 0.15 && (row.fretMax ?? 0) <= 4;
     }
   } catch (error) {
     row.error = error instanceof Error ? error.message : "failed";
@@ -78,5 +81,7 @@ for (const [title, artist, bpm, genre] of SAMPLE) {
 }
 const close = rows.filter((row) => row.detectedBpm != null && Math.abs(row.detectedBpm - row.expectedBpm) <= 6).length;
 const withNotes = rows.filter((row) => row.notes > 8).length;
-console.log(JSON.stringify({ songs: rows.length, bpmWithin6: close, withNotes, noPreview: rows.filter((row) => row.error).length }));
+const keyOk = rows.filter((row) => row.keyOk).length;
+const plausible = rows.filter((row) => row.notes > 8 && !row.lowHeavy && (row.fretMax ?? 0) <= 15).length;
+console.log(JSON.stringify({ songs: rows.length, bpmWithin6: close, keyOk, plausible, withNotes, noPreview: rows.filter((row) => row.error).length }));
 decoder.free();
