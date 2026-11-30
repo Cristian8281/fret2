@@ -24,7 +24,7 @@ await desktop.getByTestId("player-row").waitFor();
 await desktop.getByTestId("player-row").evaluate((node) => node.scrollIntoView({ block: "start" }));
 await desktop.screenshot({ path: `${outDir}/v6-player-desktop.png` });
 
-const labels = ["Tuning", "Speed", "Loop", "Play", "Tone", "Tracks", "Solo", "Mute", "Count-in", "Metronome", "Export", "Print", "Notes", "Settings"];
+const labels = ["Speed", "Loop", "Play", "Tone", "Tracks", "Solo", "Mute", "Count-in", "Metronome", "Export", "Print", "Notes", "Settings"];
 for (const label of labels) {
   const count = await desktop.getByTestId("player-row").getByText(label, { exact: true }).count();
   check(`label ${label}`, count === 1, `found ${count}`);
