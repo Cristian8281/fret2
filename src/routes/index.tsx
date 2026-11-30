@@ -4,6 +4,7 @@ import { AppShell } from "@/components/fretforge/app-shell";
 import { SongSearch } from "@/components/fretforge/song-search";
 import { TabStaff } from "@/components/fretforge/tab-staff";
 import { CATALOG, GENRES } from "@/lib/fretforge/catalog";
+import { formatTuning } from "@/lib/fretforge/music";
 import { FretMark } from "@/components/fretforge/logo";
 import { NeedAccount, useAccount } from "@/components/fretforge/need-account";
 import { StageSpinner } from "@/components/fretforge/stage-spinner";
@@ -120,10 +121,9 @@ function Home() {
               Search
             </button>
           </form>
-          <details className="mt-4 text-white/70">
-            <summary className="cursor-pointer text-sm">Paste a link</summary>
-            <form onSubmit={(e) => void fromLink(e)} className="mt-3">
-            <div className="flex gap-2">
+          <form onSubmit={(e) => void fromLink(e)} className="mt-8 border-t border-white/15 pt-6">
+            <h2 className="text-sm text-white/70">Paste a YouTube or Spotify link</h2>
+            <div className="mt-3 flex gap-2">
               <input
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
@@ -134,9 +134,11 @@ function Home() {
                 Read title
               </button>
             </div>
+            <Link to="/transcribe" className="mt-3 inline-block text-sm text-white/70">
+              Transcribe
+            </Link>
             {linkStatus ? <p className="mt-2 text-xs text-white/50">{linkStatus}</p> : null}
-            </form>
-          </details>
+          </form>
         </div>
       </section>
 
@@ -182,21 +184,29 @@ function Home() {
       </section>
 
       <section className="relative mx-auto max-w-6xl px-4 pb-12">
-        <label className="mb-3 flex items-center gap-2 text-sm text-muted">
-          Genre
-          <select value={genre} onChange={(e) => setGenre(e.target.value)} className="h-11 rounded-sm border border-border bg-bg px-3 text-fg">
-            {["All", ...GENRES].map((g) => (
-              <option key={g}>{g}</option>
-            ))}
-          </select>
-        </label>
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          {["All", ...GENRES].map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setGenre(g)}
+              className={
+                genre === g
+                  ? "rounded-sm bg-amber px-2.5 py-1.5 text-xs text-bg sm:text-sm"
+                  : "rounded-sm border border-border bg-bg px-2.5 py-1.5 text-xs text-muted sm:text-sm"
+              }
+            >
+              {g}
+            </button>
+          ))}
+        </div>
         <div className="overflow-hidden rounded-sm border border-border bg-bg">
           {list.map((song) => (
             <Link
               key={song.id}
               to="/tab/$slug"
               params={{ slug: song.slug }}
-              className="grid grid-cols-[1fr_auto] items-center gap-2 border-b border-border px-3 py-2.5 no-underline last:border-b-0 hover:-translate-y-px hover:bg-surface sm:px-4"
+              className="grid grid-cols-[1fr_auto] items-center gap-2 border-b border-border px-3 py-2.5 no-underline last:border-b-0 hover:-translate-y-px hover:bg-surface sm:grid-cols-[1fr_auto_auto] sm:px-4"
             >
               <div className="min-w-0">
                 <div className="truncate font-display text-lg font-bold uppercase leading-tight text-fg sm:text-xl">
@@ -204,7 +214,11 @@ function Home() {
                 </div>
                 <div className="truncate text-xs text-muted sm:text-sm">{song.artist}</div>
               </div>
-              <div className="text-right font-mono text-[11px] text-subtle">{song.bpm}</div>
+              <div className="hidden font-mono text-xs text-subtle sm:block">{formatTuning(song.tuning)}</div>
+              <div className="text-right font-mono text-[11px] text-subtle">
+                {song.genre}
+                <span className="mt-0.5 block">{song.difficulty}/5</span>
+              </div>
             </Link>
           ))}
         </div>
@@ -225,7 +239,7 @@ function SongCard({ song }: { song: (typeof CATALOG)[number] }) {
         {song.title}
       </h3>
       <p className="mt-0.5 truncate text-xs text-muted sm:text-sm">{song.artist}</p>
-      <p className="mt-2 font-mono text-[11px] text-subtle">{song.bpm} BPM</p>
+      <p className="mt-2 font-mono text-[11px] text-subtle">{formatTuning(song.tuning)}</p>
     </Link>
   );
 }
