@@ -10548,6 +10548,9 @@ function handlePipeResult(left, next, ctx) {
 		issues: left.issues
 	}, ctx);
 }
+var $ZodPreprocess = /*@__PURE__*/ $constructor("$ZodPreprocess", (inst, def) => {
+	$ZodPipe.init(inst, def);
+});
 var $ZodReadonly = /*@__PURE__*/ $constructor("$ZodReadonly", (inst, def) => {
 	$ZodType.init(inst, def);
 	defineLazyInternal(inst, "propValues", (zod) => zod.def.innerType._zod.propValues);
@@ -13372,6 +13375,10 @@ function pipe(in_, out) {
 		out
 	});
 }
+var ZodPreprocess = /*@__PURE__*/ $constructor("ZodPreprocess", (inst, def) => {
+	ZodPipe.init(inst, def);
+	$ZodPreprocess.init(inst, def);
+});
 var ZodReadonly = /*@__PURE__*/ $constructor("ZodReadonly", (inst, def) => {
 	$ZodReadonly.init(inst, def);
 	ZodType.init(inst, def);
@@ -13394,6 +13401,13 @@ function refine(fn, _params = {}) {
 }
 function superRefine(fn, params) {
 	return /* @__PURE__ */ _superRefine(fn, params);
+}
+function preprocess(fn, schema) {
+	return new ZodPreprocess({
+		type: "pipe",
+		in: transform(fn),
+		out: schema
+	});
 }
 //#endregion
 //#region node_modules/jose/dist/webapi/lib/buffer_utils.js
@@ -20335,4 +20349,4 @@ var socialProviders = {
 };
 var SocialProviderListEnum = _enum(Object.keys(socialProviders)).or(string());
 //#endregion
-export { unprotected as $, ATTR_HOOK_TYPE as $t, base64Url as A, array as At, JWS_RECOGNIZED as B, record as Bt, runWithEndpointContext as C, APIError as Cn, encode$1 as Ct, serializeSignedCookie as D, defineErrorCodes as Dn, ZodISODateTime as Dt, serializeCookie as E, BASE_ERROR_CODES as En, ZodBoolean as Et, JWTClaimsBuilder as F, literal as Ft, jweEncryption as G, _coercedBoolean as Gt, validateCrit as H, union as Ht, validateClaimsSet as I, looseObject as It, assertNotSet as J, capitalizeFirstLetter as Jt, prepareKey as K, _coercedString as Kt, jwsAlgorithm as L, number as Lt, decodeProtectedHeader as M, discriminatedUnion as Mt, importJWK as N, email as Nt, filterOutputFields as O, ZodString as Ot, jwtVerify as P, int as Pt, parseJoseHeader as Q, ATTR_CONTEXT as Qt, sign as R, object as Rt, getCurrentAuthContext as S, isTest as Sn, decoder as St, toResponse as T, kAPIErrorHeaderSymbol as Tn, uint64be as Tt, validateCritDuplicates as U, url as Ut, validateAlgorithms as V, string as Vt, jweAlgorithm as W, uuid as Wt, digest as X, createAdapterFactory as Xt, decodeBase64url as Y, toKebabCase as Yt, encodeBase64url as Z, createWithSpan as Zt, createAuthMiddleware as _, env as _n, invalidKeyInput as _t, betterFetch as a, queueAfterTransactionHook as an, isCryptoKey as at, hasRequestState as b, isDevelopment as bn, checkUsage as bt, applyDefaultAccessTokenExpiry as c, getBetterAuthVersion as cn, JOSEAlgNotAllowed as ct, findInvalidTrustedProxies as d, generateId as dn, JWEInvalid as dt, ATTR_OPERATION_ID as en, isDisjoint as et, getIp as f, createRandomStringGenerator as fn, JWKInvalid as ft, createAuthEndpoint as g, ENV as gn, JWTInvalid as gt, normalizePathname as h, shouldPublishLog as hn, JWTExpired as ht, refreshAccessToken as i, getCurrentAdapter as in, assertCryptoKey as it, decodeJwt as j, boolean as jt, base64 as k, any as kt, isLoopbackHost as l, initGetModelName as ln, JOSENotSupported as lt, isSafeUrlScheme as m, logger as mn, JWTClaimValidationFailed as mt, socialProviders as n, safeJSONParse as nn, isObject as nt, createFetch as o, runWithAdapter as on, isKeyLike as ot, deprecate as p, createLogger as pn, JWSInvalid as pt, jwkToKey as q, _isoDateTime as qt, validateAuthorizationCode as r, getAuthTables as rn, encode as rt, createAuthorizationURL as s, runWithTransaction as sn, isKeyObject as st, SocialProviderListEnum as t, import_src as tn, isJWK as tt, createRateLimitKey as u, initGetFieldName as un, JWEDecryptionFailed as ut, isAPIError as v, getBooleanEnvVar as vn, checkCryptoKey as vt, createRouter$1 as w, BetterAuthError as wn, uint32be as wt, runWithRequestState as x, isProduction as xn, concat as xt, defineRequestState as y, getEnvVar as yn, checkModulusLength as yt, JWE_RECOGNIZED as z, optional as zt };
+export { unprotected as $, ATTR_CONTEXT as $t, base64Url as A, array as At, JWS_RECOGNIZED as B, preprocess as Bt, runWithEndpointContext as C, isTest as Cn, encode$1 as Ct, serializeSignedCookie as D, BASE_ERROR_CODES as Dn, ZodISODateTime as Dt, serializeCookie as E, kAPIErrorHeaderSymbol as En, ZodBoolean as Et, JWTClaimsBuilder as F, literal as Ft, jweEncryption as G, uuid as Gt, validateCrit as H, string as Ht, validateClaimsSet as I, looseObject as It, assertNotSet as J, _isoDateTime as Jt, prepareKey as K, _coercedBoolean as Kt, jwsAlgorithm as L, number as Lt, decodeProtectedHeader as M, discriminatedUnion as Mt, importJWK as N, email as Nt, filterOutputFields as O, defineErrorCodes as On, ZodString as Ot, jwtVerify as P, int as Pt, parseJoseHeader as Q, createWithSpan as Qt, sign as R, object as Rt, getCurrentAuthContext as S, isProduction as Sn, decoder as St, toResponse as T, BetterAuthError as Tn, uint64be as Tt, validateCritDuplicates as U, union as Ut, validateAlgorithms as V, record as Vt, jweAlgorithm as W, url as Wt, digest as X, toKebabCase as Xt, decodeBase64url as Y, capitalizeFirstLetter as Yt, encodeBase64url as Z, createAdapterFactory as Zt, createAuthMiddleware as _, ENV as _n, invalidKeyInput as _t, betterFetch as a, getCurrentAdapter as an, isCryptoKey as at, hasRequestState as b, getEnvVar as bn, checkUsage as bt, applyDefaultAccessTokenExpiry as c, runWithTransaction as cn, JOSEAlgNotAllowed as ct, findInvalidTrustedProxies as d, initGetFieldName as dn, JWEInvalid as dt, ATTR_HOOK_TYPE as en, isDisjoint as et, getIp as f, generateId as fn, JWKInvalid as ft, createAuthEndpoint as g, shouldPublishLog as gn, JWTInvalid as gt, normalizePathname as h, logger as hn, JWTExpired as ht, refreshAccessToken as i, getAuthTables as in, assertCryptoKey as it, decodeJwt as j, boolean as jt, base64 as k, any as kt, isLoopbackHost as l, getBetterAuthVersion as ln, JOSENotSupported as lt, isSafeUrlScheme as m, createLogger as mn, JWTClaimValidationFailed as mt, socialProviders as n, import_src as nn, isObject as nt, createFetch as o, queueAfterTransactionHook as on, isKeyLike as ot, deprecate as p, createRandomStringGenerator as pn, JWSInvalid as pt, jwkToKey as q, _coercedString as qt, validateAuthorizationCode as r, safeJSONParse as rn, encode as rt, createAuthorizationURL as s, runWithAdapter as sn, isKeyObject as st, SocialProviderListEnum as t, ATTR_OPERATION_ID as tn, isJWK as tt, createRateLimitKey as u, initGetModelName as un, JWEDecryptionFailed as ut, isAPIError as v, env as vn, checkCryptoKey as vt, createRouter$1 as w, APIError as wn, uint32be as wt, runWithRequestState as x, isDevelopment as xn, concat as xt, defineRequestState as y, getBooleanEnvVar as yn, checkModulusLength as yt, JWE_RECOGNIZED as z, optional as zt };

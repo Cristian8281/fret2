@@ -1,1 +1,0 @@
-import{n as e}from"./excerpts-Hd_g5AgX.js";import{l as t}from"./music-Bn2vZLo1.js";function n(n){let r=e(n),i=r?.slug??t(n)??`search-${Date.now()}`;return{tab:r,missingQuery:n.trim(),slug:i}}export{n as t};

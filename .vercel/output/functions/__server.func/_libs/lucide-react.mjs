@@ -128,39 +128,13 @@ var Download = createLucideIcon("download", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var Drum = createLucideIcon("drum", [
-	["path", {
-		d: "m2 2 8 8",
-		key: "1v6059"
-	}],
-	["path", {
-		d: "m22 2-8 8",
-		key: "173r8a"
-	}],
-	["ellipse", {
-		cx: "12",
-		cy: "9",
-		rx: "10",
-		ry: "5",
-		key: "liohsx"
-	}],
-	["path", {
-		d: "M7 13.4v7.9",
-		key: "1yi6u9"
-	}],
-	["path", {
-		d: "M12 14v8",
-		key: "1tn2tj"
-	}],
-	["path", {
-		d: "M17 13.4v7.9",
-		key: "eqz2v3"
-	}],
-	["path", {
-		d: "M2 9v8a10 5 0 0 0 20 0V9",
-		key: "1750ul"
-	}]
-]);
+var Gauge = createLucideIcon("gauge", [["path", {
+	d: "m12 14 4-4",
+	key: "9kzdfg"
+}], ["path", {
+	d: "M3.34 19a10 10 0 1 1 17.32 0",
+	key: "19p75a"
+}]]);
 /**
 * @license lucide-react v0.510.0 - ISC
 *
@@ -195,26 +169,6 @@ var Headphones = createLucideIcon("headphones", [["path", {
 	d: "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3",
 	key: "1xhozi"
 }]]);
-/**
-* @license lucide-react v0.510.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Layers = createLucideIcon("layers", [
-	["path", {
-		d: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-		key: "zw3jo"
-	}],
-	["path", {
-		d: "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-		key: "1wduqc"
-	}],
-	["path", {
-		d: "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
-		key: "kqbvx6"
-	}]
-]);
 /**
 * @license lucide-react v0.510.0 - ISC
 *
@@ -310,32 +264,6 @@ var Pencil = createLucideIcon("pencil", [["path", {
 	d: "m15 5 4 4",
 	key: "1mk7zo"
 }]]);
-/**
-* @license lucide-react v0.510.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var PersonStanding = createLucideIcon("person-standing", [
-	["circle", {
-		cx: "12",
-		cy: "5",
-		r: "1",
-		key: "gxeob9"
-	}],
-	["path", {
-		d: "m9 20 3-6 3 6",
-		key: "se2kox"
-	}],
-	["path", {
-		d: "m6 8 6 2 6-2",
-		key: "4o3us4"
-	}],
-	["path", {
-		d: "M12 10v4",
-		key: "1kjpxc"
-	}]
-]);
 /**
 * @license lucide-react v0.510.0 - ISC
 *
@@ -540,4 +468,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { ChevronDown as C, Download as S, Lock as _, Timer as a, Guitar as b, Settings as c, Play as d, PersonStanding as f, Menu as g, Mic as h, TriangleAlert as i, Repeat as l, Pause as m, VolumeX as n, StickyNote as o, Pencil as p, Volume2 as r, Star as s, X as t, Printer as u, Layers as v, ArrowLeft as w, Drum as x, Headphones as y };
+export { ArrowLeft as S, Headphones as _, Timer as a, Download as b, Settings as c, Play as d, Pencil as f, Lock as g, Menu as h, TriangleAlert as i, Repeat as l, Mic as m, VolumeX as n, StickyNote as o, Pause as p, Volume2 as r, Star as s, X as t, Printer as u, Guitar as v, ChevronDown as x, Gauge as y };
