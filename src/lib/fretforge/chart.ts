@@ -1,4 +1,4 @@
-import type { AccuracyStatus, GuitarTone, NoteTech, SongTab, TabCol, TabSection } from "./types";
+import type { AccuracyStatus, GuitarTone, NoteTech, SongTab, TabCol, TabNote, TabSection } from "./types";
 
 const TECHS = new Set(["pm", "h", "p", "vib", "su", "sd"]);
 

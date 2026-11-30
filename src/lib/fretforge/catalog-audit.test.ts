@@ -59,6 +59,18 @@ describe("catalog audit", () => {
           }
           const perBar = song.timeSig[0] * (16 / song.timeSig[1]);
           assert.equal(sixteenths % perBar, 0, `${song.slug} ${section.name} is ${sixteenths} sixteenths`);
+          if (section.accuracy === "verified" && track === song.tracks[0]) {
+            let bad = 0;
+            let count = 0;
+            for (const col of section.cols) {
+              for (const note of col.n) {
+                count++;
+                const pc = pitchClass(tuning, capo, note.s, note.f);
+                if (!scale.has(pc)) bad++;
+              }
+            }
+            if (count) assert.ok(bad / count <= 0.08, `${song.slug} ${section.name} verified but out of key`);
+          }
         }
       }
       assert.ok(total > 0, song.slug);
