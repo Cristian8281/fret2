@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CHECKED } from "./excerpts.ts";
 import { TONE_BATCH_A_NDJSON } from "./tone-batch-a.ts";
 import { TONE_BATCH_B_NDJSON } from "./tone-batch-b.ts";
+import { TONE_BATCH_C_NDJSON } from "./tone-batch-c.ts";
 import type { GuitarTone } from "./types";
 
 export type ToneConfidence = number;
@@ -96,22 +97,6 @@ const EVERLONG_SOURCE: ToneSource = {
   published: "2025-11-06",
   kind: "journalism",
   note: "Earnie Bailey's session notes: Grohl tracked most of the album through a Fender ToneMaster. Song-by-song pedal use was not confirmed.",
-};
-
-const VIG_SOURCE: ToneSource = {
-  title: "Kurt Cobain's guitars, amps and pedals",
-  url: "https://www.guitarworld.com/features/the-definitive-kurt-cobain-gear-guide",
-  published: "2021-02-17",
-  kind: "interview",
-  note: "Butch Vig names the Small Clone on Come As You Are. The Big Muff comment in the same piece is about Lithium.",
-};
-
-const NEVERMIND_SOURCE: ToneSource = {
-  title: "The humble gear used by Kurt Cobain on Nirvana's Nevermind",
-  url: "https://guitar.com/features/artist-rigs/the-humble-gear-used-by-kurt-cobain-on-nirvana-nevermind/",
-  published: "2024-01-09",
-  kind: "journalism",
-  note: "Cites Vig: the AC30 covered most of the album's clean parts. The body used on this song is not locked down.",
 };
 
 const BACK_RHYTHM_SOURCE: ToneSource = {
@@ -236,60 +221,6 @@ const BUILT_IN_TONES: SongTone[] = [
     status: "needs-review",
     sources: [EVERLONG_SOURCE],
     disagreements: "The quiet drop and the rebuild share one section, so this patch starts clean rather than ramping inside the section.",
-  }),
-  row({
-    song_slug: "come-as-you-are",
-    part_id: "riff",
-    section_ids: ["Intro", "Verse", "Chorus", "Bridge", "Outro"],
-    tuning_link: "HALF",
-    rig: {
-      guitar: "Mustang or Jaguar with a humbucker. Which body is not locked to this song.",
-      amp: "Fairly clean. An AC30 is the best-supported clean amp on Nevermind; a Mesa and a Bassman were also in the room.",
-      chain: [
-        { order: 1, role: "chorus", name: "EHX Small Clone", on: true, settingNotes: "Depth high, rate moderate. Our chorus knob is not a quoted setting." },
-        { order: 2, role: "dist", name: "Boss DS-1", on: false, settingNotes: "Off or barely used on this watery layer." },
-        { order: 3, role: "amp", name: "Vox AC30, likely", on: true },
-      ],
-    },
-    playback: { family: "clean", gain: 3, bass: 5, mid: 5.5, treble: 6, compression: 3, chorus: 7, delay: 0, reverb: 2, loFi: 0 },
-    confidence: 0.9,
-    status: "verified",
-    sources: [VIG_SOURCE, NEVERMIND_SOURCE],
-    disagreements: "Verified fact is the Small Clone on this song. The amp and the guitar body are less certain and are not claimed as verified.",
-  }),
-  row({
-    song_slug: "come-as-you-are",
-    part_id: "high",
-    section_ids: ["Intro"],
-    tuning_link: "HALF",
-    rig: {
-      amp: "Same watery clean platform, a little thinner",
-      chain: [
-        { order: 1, role: "chorus", name: "EHX Small Clone", on: true },
-        { order: 2, role: "amp", name: "Clean amp", on: true },
-      ],
-    },
-    playback: { family: "clean", gain: 2.5, bass: 4.5, mid: 5, treble: 6.5, chorus: 6, reverb: 2, delay: 0, loFi: 0 },
-    confidence: 0.55,
-    status: "needs-review",
-    sources: [VIG_SOURCE],
-  }),
-  row({
-    song_slug: "come-as-you-are",
-    part_id: "high",
-    section_ids: ["Verse", "Chorus", "Bridge", "Outro"],
-    tuning_link: "HALF",
-    rig: {
-      amp: "Same platform, chorus left on",
-      chain: [
-        { order: 1, role: "chorus", name: "EHX Small Clone", on: true },
-        { order: 2, role: "amp", name: "Clean amp", on: true },
-      ],
-    },
-    playback: { family: "clean", gain: 3, bass: 4.5, mid: 5, treble: 6.5, chorus: 6, reverb: 2, delay: 0, loFi: 0 },
-    confidence: 0.55,
-    status: "needs-review",
-    sources: [VIG_SOURCE],
   }),
   row({
     song_slug: "back-in-black",
@@ -486,7 +417,7 @@ export function mergeSongTones(existing: SongTone[], incoming: SongTone[]): { ro
 }
 
 /** Accepts SongTone ndjson. Extra scout fields and nulls are ignored. Rows for songs we do not chart are skipped. */
-export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>): ToneIngest {
+export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>, partsBySlug?: Map<string, Set<string>>): ToneIngest {
   const accepted: SongTone[] = [];
   const skipped: ToneIngest["skipped"] = [];
   text.split(/\r?\n/).forEach((line, index) => {
@@ -509,16 +440,23 @@ export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>): Ton
       skipped.push({ line: index + 1, slug: parsed.data.song_slug, message: "No chart for this slug" });
       return;
     }
+    const parts = partsBySlug?.get(parsed.data.song_slug);
+    if (parts && !parts.has(parsed.data.part_id)) {
+      skipped.push({ line: index + 1, slug: parsed.data.song_slug, message: `No part ${parsed.data.part_id} on this chart` });
+      return;
+    }
     accepted.push(parsed.data);
   });
   return { accepted, skipped };
 }
 
 const catalogSlugs = new Set(CHECKED.map((song) => song.slug));
+const catalogParts = new Map(CHECKED.map((song) => [song.slug, new Set(song.tracks.map((track) => track.id))]));
 export const TONE_BATCH_A = ingestSongToneNdjson(TONE_BATCH_A_NDJSON, catalogSlugs);
 export const TONE_BATCH_B = ingestSongToneNdjson(TONE_BATCH_B_NDJSON, catalogSlugs);
+export const TONE_BATCH_C = ingestSongToneNdjson(TONE_BATCH_C_NDJSON, catalogSlugs, catalogParts);
 
-const mergedTones = mergeSongTones(BUILT_IN_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted]);
+const mergedTones = mergeSongTones(BUILT_IN_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted, ...TONE_BATCH_C.accepted]);
 const stairwayOutro = mergedTones.rows.some((row) => toneRowKey(row) === toneRowKey(STAIRWAY_OUTRO));
 
 export const SONG_TONES: SongTone[] = stairwayOutro ? mergedTones.rows : [...mergedTones.rows, STAIRWAY_OUTRO];

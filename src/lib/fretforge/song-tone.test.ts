@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { bandEnergy, processPatch, renderPluck, spectrum } from "./audio.ts";
 import { CHECKED } from "./excerpts.ts";
-import { ingestSongToneNdjson, mergeSongTones, patchForChoice, songToneFor, SONG_TONES, TONE_BATCH_A, TONE_BATCH_B } from "./song-tone.ts";
+import { RECORDINGS } from "./recordings.ts";
+import { ingestSongToneNdjson, mergeSongTones, patchForChoice, songToneFor, SONG_TONES, TONE_BATCH_A, TONE_BATCH_B, TONE_BATCH_C } from "./song-tone.ts";
 import { toneForSong } from "./tones.ts";
 
 function distance(a: Float32Array, b: Float32Array) {
@@ -49,10 +50,35 @@ describe("song tones", () => {
 
   it("puts chorus modulation on Come As You Are and keeps the Small Clone fact", () => {
     const tone = songToneFor("come-as-you-are", "riff", "Intro")!;
-    assert.equal(tone.confidence, 0.9);
+    const verse = songToneFor("come-as-you-are", "riff", "Verse")!;
+    const chorus = songToneFor("come-as-you-are", "riff", "Chorus")!;
+    const bridge = songToneFor("come-as-you-are", "riff", "Bridge")!;
+    const outro = songToneFor("come-as-you-are", "riff", "Outro")!;
+    assert.equal(tone, verse);
+    assert.equal(tone.confidence, 0.86);
     assert.equal(tone.status, "verified");
+    assert.equal(tone.playback.family, "clean");
     assert.equal(tone.playback.chorus, 7);
     assert.ok(tone.rig.chain.some((item) => item.name.includes("Small Clone") && item.on));
+    assert.equal(tone.rig.guitar?.includes("Mustang or Jaguar with a humbucker"), false);
+    assert.match(tone.rig.guitar ?? "", /single-coils/);
+    assert.match(tone.disagreements ?? "", /whole step down/);
+    assert.equal(chorus.playback.family, "crunch");
+    assert.equal(chorus.playback.gain, 5.5);
+    assert.equal(chorus.confidence, 0.6);
+    assert.equal(chorus.status, "needs-review");
+    assert.equal(bridge.playback.family, "clean");
+    assert.equal(bridge, outro);
+    assert.equal(bridge.confidence, 0.55);
+    assert.equal(bridge.status, "needs-review");
+    assert.equal(TONE_BATCH_C.accepted.length, 6);
+    assert.ok(TONE_BATCH_C.accepted.every((row) => row.song_slug === "come-as-you-are"));
+    assert.ok(TONE_BATCH_C.skipped.some((row) => row.slug === "greensleeves" && row.message.includes("No part")));
+    assert.ok(TONE_BATCH_C.skipped.some((row) => row.slug === "house-of-the-rising-sun" && row.message.includes("No part")));
+    const chart = CHECKED.find((song) => song.slug === "come-as-you-are")!;
+    assert.deepEqual(chart.tuning, RECORDINGS["come-as-you-are"]!.tuning);
+    assert.match(chart.accuracyNote ?? "", /whole step down/);
+    assert.equal(chart.tracks[0]!.sections.find((section) => section.name === "Chorus")!.accuracy, "needs-review");
     const dryTone = processPatch(dry, 8000, { ...tone.playback, chorus: 0 });
     const wet = processPatch(dry, 8000, tone.playback);
     const gap = distance(spectrum(dryTone), spectrum(wet));
@@ -65,7 +91,7 @@ describe("song tones", () => {
     assert.equal(TONE_BATCH_A.accepted.length, 14);
     assert.deepEqual(TONE_BATCH_B.skipped, []);
     assert.equal(TONE_BATCH_B.accepted.length, 10);
-    const again = mergeSongTones(SONG_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted]);
+    const again = mergeSongTones(SONG_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted, ...TONE_BATCH_C.accepted]);
     assert.equal(again.rows.length, SONG_TONES.length);
     assert.equal(again.added, 0);
     assert.equal(again.updated, 0);

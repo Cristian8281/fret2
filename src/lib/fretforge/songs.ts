@@ -295,7 +295,7 @@ export const ROCK: SongTab[] = [
     techniques: [],
     featured: true,
     accuracy: "partly-verified",
-    accuracyNote: "Half step down, 120 BPM. The main riff is eighths on the low string: open, open, 1, 2, 2, 1, open.",
+    accuracyNote: "Half step down, 120 BPM. Some player notes say a whole step down; this chart stays a half step. The main riff is eighths on the low string: open, open, 1, 2, 2, 1, open. The Chorus section still repeats that riff; the record moves to power chords.",
     coverage: "Intro, verse, chorus, bridge, and outro.",
     attribution: "Original fret² transcription of the recording.",
     ownership: "Transcription written for fret²",
@@ -308,7 +308,7 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", times(caa, 8), "verified"),
           section("Verse", times(caa, 8), "verified"),
-          section("Chorus", times(caa, 8), "verified"),
+          section("Chorus", times(caa, 8), "needs-review"),
           section("Bridge", times(caa, 4), "needs-review"),
           section("Outro", times(caa, 8), "partly-verified"),
         ],
