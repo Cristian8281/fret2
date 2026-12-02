@@ -11,7 +11,8 @@ export function ScoutFlags({ findings }: { findings: FingeringFinding[] }) {
         {findings.map((finding, i) => (
           <li key={`${finding.tab_ref}-${finding.bar}-${i}`} className="text-sm">
             <div className="text-xs uppercase text-subtle">
-              {finding.section} · bar {finding.bar}
+              {finding.section}
+              {finding.bar ? ` · bar ${finding.bar}` : ""}
             </div>
             <p className="text-fg">{finding.verdict}</p>
             {finding.suggestion ? <p className="text-xs text-muted">{finding.suggestion}</p> : null}
