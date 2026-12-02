@@ -316,6 +316,7 @@ function TabPage() {
               {tab.excerpt ? " · Excerpt" : ""}
               {tab.coverage ? ` · ${tab.coverage}` : ""}
             </p>
+            {tab.accuracyNote ? <p className="mt-2 max-w-xl text-xs text-subtle">{tab.accuracyNote}</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <Link

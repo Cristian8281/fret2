@@ -1,3 +1,8 @@
+import { z } from "zod";
+import { CHECKED } from "./excerpts.ts";
+import { TONE_BATCH_A_NDJSON } from "./tone-batch-a.ts";
+import { TONE_BATCH_B_NDJSON } from "./tone-batch-b.ts";
+import { TONE_BATCH_C_NDJSON } from "./tone-batch-c.ts";
 import type { GuitarTone } from "./types";
 
 export type ToneConfidence = number;
@@ -94,22 +99,6 @@ const EVERLONG_SOURCE: ToneSource = {
   note: "Earnie Bailey's session notes: Grohl tracked most of the album through a Fender ToneMaster. Song-by-song pedal use was not confirmed.",
 };
 
-const VIG_SOURCE: ToneSource = {
-  title: "Kurt Cobain's guitars, amps and pedals",
-  url: "https://www.guitarworld.com/features/the-definitive-kurt-cobain-gear-guide",
-  published: "2021-02-17",
-  kind: "interview",
-  note: "Butch Vig names the Small Clone on Come As You Are. The Big Muff comment in the same piece is about Lithium.",
-};
-
-const NEVERMIND_SOURCE: ToneSource = {
-  title: "The humble gear used by Kurt Cobain on Nirvana's Nevermind",
-  url: "https://guitar.com/features/artist-rigs/the-humble-gear-used-by-kurt-cobain-on-nirvana-nevermind/",
-  published: "2024-01-09",
-  kind: "journalism",
-  note: "Cites Vig: the AC30 covered most of the album's clean parts. The body used on this song is not locked down.",
-};
-
 const BACK_RHYTHM_SOURCE: ToneSource = {
   title: "The gear used by Angus Young and Malcolm Young on AC/DC's Back in Black",
   url: "https://guitar.com/features/artist-rigs/the-gear-used-by-angus-young-malcolm-young-on-ac-dc-back-in-black/",
@@ -130,7 +119,7 @@ function row(partial: Omit<SongTone, "type" | "era"> & { era?: ToneEra }): SongT
   return { type: "song_tone", era: partial.era ?? "album", ...partial };
 }
 
-export const SONG_TONES: SongTone[] = [
+const BUILT_IN_TONES: SongTone[] = [
   row({
     song_slug: "everlong",
     part_id: "rhythm",
@@ -234,60 +223,6 @@ export const SONG_TONES: SongTone[] = [
     disagreements: "The quiet drop and the rebuild share one section, so this patch starts clean rather than ramping inside the section.",
   }),
   row({
-    song_slug: "come-as-you-are",
-    part_id: "riff",
-    section_ids: ["Intro", "Verse", "Chorus", "Bridge", "Outro"],
-    tuning_link: "HALF",
-    rig: {
-      guitar: "Mustang or Jaguar with a humbucker. Which body is not locked to this song.",
-      amp: "Fairly clean. An AC30 is the best-supported clean amp on Nevermind; a Mesa and a Bassman were also in the room.",
-      chain: [
-        { order: 1, role: "chorus", name: "EHX Small Clone", on: true, settingNotes: "Depth high, rate moderate. Our chorus knob is not a quoted setting." },
-        { order: 2, role: "dist", name: "Boss DS-1", on: false, settingNotes: "Off or barely used on this watery layer." },
-        { order: 3, role: "amp", name: "Vox AC30, likely", on: true },
-      ],
-    },
-    playback: { family: "clean", gain: 3, bass: 5, mid: 5.5, treble: 6, compression: 3, chorus: 7, delay: 0, reverb: 2, loFi: 0 },
-    confidence: 0.9,
-    status: "verified",
-    sources: [VIG_SOURCE, NEVERMIND_SOURCE],
-    disagreements: "Verified fact is the Small Clone on this song. The amp and the guitar body are less certain and are not claimed as verified.",
-  }),
-  row({
-    song_slug: "come-as-you-are",
-    part_id: "high",
-    section_ids: ["Intro"],
-    tuning_link: "HALF",
-    rig: {
-      amp: "Same watery clean platform, a little thinner",
-      chain: [
-        { order: 1, role: "chorus", name: "EHX Small Clone", on: true },
-        { order: 2, role: "amp", name: "Clean amp", on: true },
-      ],
-    },
-    playback: { family: "clean", gain: 2.5, bass: 4.5, mid: 5, treble: 6.5, chorus: 6, reverb: 2, delay: 0, loFi: 0 },
-    confidence: 0.55,
-    status: "needs-review",
-    sources: [VIG_SOURCE],
-  }),
-  row({
-    song_slug: "come-as-you-are",
-    part_id: "high",
-    section_ids: ["Verse", "Chorus", "Bridge", "Outro"],
-    tuning_link: "HALF",
-    rig: {
-      amp: "Same platform, chorus left on",
-      chain: [
-        { order: 1, role: "chorus", name: "EHX Small Clone", on: true },
-        { order: 2, role: "amp", name: "Clean amp", on: true },
-      ],
-    },
-    playback: { family: "clean", gain: 3, bass: 4.5, mid: 5, treble: 6.5, chorus: 6, reverb: 2, delay: 0, loFi: 0 },
-    confidence: 0.55,
-    status: "needs-review",
-    sources: [VIG_SOURCE],
-  }),
-  row({
     song_slug: "back-in-black",
     part_id: "rhythm",
     section_ids: ["*"],
@@ -331,6 +266,200 @@ export const SONG_TONES: SongTone[] = [
     disagreements: "Which SG played which overdub is not settled. Playback knobs are ours.",
   }),
 ];
+
+/** The Stairway outro has no sourced rig. Electric crunch so it does not stay on the acoustic track tone. */
+const STAIRWAY_OUTRO: SongTone = {
+  type: "song_tone",
+  song_slug: "stairway-to-heaven",
+  part_id: "gtr",
+  section_ids: ["Outro"],
+  era: "album",
+  tuning_link: "STD",
+  rig: {
+    chain: [],
+    notes: "The record's final section is electric. No source in this batch names the guitar or the amp, so no rig is cited.",
+  },
+  playback: { family: "crunch", gain: 6.5, bass: 5, mid: 6, treble: 6.5, presence: 6, compression: 2, chorus: 0, delay: 1, reverb: 2, loFi: 0 },
+  confidence: 0.4,
+  status: "needs-review",
+  sources: [
+    {
+      title: "fret² starting point",
+      url: "https://github.com/Cristian8281/fret2/blob/main/src/lib/fretforge/song-tone.ts",
+      kind: "our-setting",
+      note: "No sourced rig for this section. The patch is an electric crunch so the outro does not play the acoustic track tone. Knob values are ours.",
+    },
+  ],
+  disagreements: "No guitar or amp is claimed for the outro.",
+};
+
+const chainRoleSchema = z.enum([
+  "guitar",
+  "wah",
+  "od",
+  "dist",
+  "fuzz",
+  "chorus",
+  "flanger",
+  "delay",
+  "reverb",
+  "comp",
+  "gate",
+  "wireless",
+  "amp",
+  "cab",
+  "mic",
+  "other",
+]);
+
+export const songToneSchema = z.object({
+  type: z.literal("song_tone"),
+  song_slug: z.string().min(1),
+  part_id: z.string().min(1),
+  section_ids: z.array(z.string().min(1)).min(1),
+  era: z.enum(["album", "live", "acoustic", "other"]),
+  tuning_link: z.string().min(1).optional(),
+  rig: z.object({
+    guitar: z.string().optional(),
+    pickup: z.string().optional(),
+    volume: z.string().optional(),
+    amp: z.string().optional(),
+    cab: z.string().optional(),
+    mic: z.string().optional(),
+    chain: z.array(
+      z.object({
+        order: z.number(),
+        role: chainRoleSchema,
+        name: z.string().min(1),
+        on: z.boolean(),
+        settings: z.record(z.string(), z.number()).optional(),
+        settingNotes: z.string().optional(),
+      }),
+    ),
+    notes: z.string().optional(),
+  }),
+  playback: z.object({
+    family: z.enum(["acoustic", "clean", "crunch", "high-gain", "fuzz"]),
+    gain: z.number(),
+    bass: z.number(),
+    mid: z.number(),
+    treble: z.number(),
+    presence: z.number().optional(),
+    tightness: z.number().optional(),
+    compression: z.number().optional(),
+    chorus: z.number().optional(),
+    delay: z.number().optional(),
+    reverb: z.number().optional(),
+    loFi: z.number().optional(),
+    irId: z.string().optional(),
+    namId: z.string().optional(),
+  }),
+  confidence: z.number().min(0).max(1),
+  status: z.enum(["verified", "partly-verified", "needs-review", "contested"]),
+  sources: z.array(
+    z.object({
+      title: z.string().min(1),
+      url: z.url(),
+      published: z.string().optional(),
+      kind: z.enum(["interview", "rig-rundown", "tech-notes", "journalism", "open-capture", "our-setting"]),
+      note: z.string().optional(),
+    }),
+  ),
+  disagreements: z.string().optional(),
+});
+
+export type ToneIngest = {
+  accepted: SongTone[];
+  skipped: Array<{ line: number; slug?: string; message: string }>;
+};
+
+function dropNulls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropNulls);
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item === null) continue;
+      out[key] = dropNulls(item);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function toneRowKey(row: Pick<SongTone, "song_slug" | "part_id" | "section_ids">): string {
+  return `${row.song_slug}|${row.part_id}|${[...row.section_ids].sort().join(",")}`;
+}
+
+/** Later rows replace an earlier row with the same song, part, and sections. An identical row is left in place. */
+export function mergeSongTones(existing: SongTone[], incoming: SongTone[]): { rows: SongTone[]; added: number; updated: number; unchanged: number } {
+  const rows = [...existing];
+  const index = new Map(rows.map((row, at) => [toneRowKey(row), at]));
+  let added = 0;
+  let updated = 0;
+  let unchanged = 0;
+  for (const row of incoming) {
+    const key = toneRowKey(row);
+    const at = index.get(key);
+    if (at == null) {
+      index.set(key, rows.length);
+      rows.push(row);
+      added += 1;
+      continue;
+    }
+    if (JSON.stringify(rows[at]) === JSON.stringify(row)) {
+      unchanged += 1;
+      continue;
+    }
+    rows[at] = row;
+    updated += 1;
+  }
+  return { rows, added, updated, unchanged };
+}
+
+/** Accepts SongTone ndjson. Extra scout fields and nulls are ignored. Rows for songs we do not chart are skipped. */
+export function ingestSongToneNdjson(text: string, knownSlugs: Set<string>, partsBySlug?: Map<string, Set<string>>): ToneIngest {
+  const accepted: SongTone[] = [];
+  const skipped: ToneIngest["skipped"] = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let json: unknown;
+    try {
+      json = JSON.parse(trimmed);
+    } catch {
+      skipped.push({ line: index + 1, message: "Line is not JSON" });
+      return;
+    }
+    const parsed = songToneSchema.safeParse(dropNulls(json));
+    if (!parsed.success) {
+      const slug = json && typeof json === "object" && "song_slug" in json ? String((json as { song_slug?: unknown }).song_slug ?? "") : undefined;
+      skipped.push({ line: index + 1, slug, message: parsed.error.issues.map((issue) => issue.message).join("; ") });
+      return;
+    }
+    if (!knownSlugs.has(parsed.data.song_slug)) {
+      skipped.push({ line: index + 1, slug: parsed.data.song_slug, message: "No chart for this slug" });
+      return;
+    }
+    const parts = partsBySlug?.get(parsed.data.song_slug);
+    if (parts && !parts.has(parsed.data.part_id)) {
+      skipped.push({ line: index + 1, slug: parsed.data.song_slug, message: `No part ${parsed.data.part_id} on this chart` });
+      return;
+    }
+    accepted.push(parsed.data);
+  });
+  return { accepted, skipped };
+}
+
+const catalogSlugs = new Set(CHECKED.map((song) => song.slug));
+const catalogParts = new Map(CHECKED.map((song) => [song.slug, new Set(song.tracks.map((track) => track.id))]));
+export const TONE_BATCH_A = ingestSongToneNdjson(TONE_BATCH_A_NDJSON, catalogSlugs);
+export const TONE_BATCH_B = ingestSongToneNdjson(TONE_BATCH_B_NDJSON, catalogSlugs);
+export const TONE_BATCH_C = ingestSongToneNdjson(TONE_BATCH_C_NDJSON, catalogSlugs, catalogParts);
+
+const mergedTones = mergeSongTones(BUILT_IN_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted, ...TONE_BATCH_C.accepted]);
+const stairwayOutro = mergedTones.rows.some((row) => toneRowKey(row) === toneRowKey(STAIRWAY_OUTRO));
+
+export const SONG_TONES: SongTone[] = stairwayOutro ? mergedTones.rows : [...mergedTones.rows, STAIRWAY_OUTRO];
 
 export function songHasResearch(slug: string): boolean {
   return SONG_TONES.some((row) => row.song_slug === slug);
