@@ -44,7 +44,7 @@ export const fingeringFindingSchema = z.object({
   song: songRefSchema,
   tab_ref: tabRefSchema,
   section: z.string().min(1),
-  bar: z.int().positive(),
+  bar: z.preprocess((value) => (value == null ? undefined : value), z.int().positive().optional()),
   verdict: z.string().min(1),
   suggestion: z.string(),
   evidence: z.array(evidenceSchema),

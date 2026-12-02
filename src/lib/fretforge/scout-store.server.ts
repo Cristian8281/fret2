@@ -1,3 +1,4 @@
+import { dedupeScoutRows } from "./scout-dedupe.ts";
 import { findingsForSong, parseNdjson, type FingeringFinding, type ScoutRow } from "./scout";
 
 const files = import.meta.glob("/data/scout/*.ndjson", {
@@ -9,7 +10,7 @@ const files = import.meta.glob("/data/scout/*.ndjson", {
 export function loadScoutRows(): ScoutRow[] {
   const rows: ScoutRow[] = [];
   for (const text of Object.values(files)) {
-    rows.push(...parseNdjson(text).rows);
+    rows.push(...dedupeScoutRows(parseNdjson(text).rows));
   }
   return rows;
 }

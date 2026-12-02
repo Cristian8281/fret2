@@ -38,6 +38,12 @@ describe("scout ndjson", () => {
     assert.equal(parsed.rows[1]?.type, "fingering_finding");
   });
 
+  it("accepts a finding whose bar is null", () => {
+    const parsed = parseNdjson(JSON.stringify({ ...finding, bar: null }));
+    assert.equal(parsed.errors.length, 0);
+    if (parsed.rows[0]?.type === "fingering_finding") assert.equal(parsed.rows[0].bar, undefined);
+  });
+
   it("accepts an older object tab_ref and keeps it as a string", () => {
     const parsed = parseNdjson(
       JSON.stringify({
