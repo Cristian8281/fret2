@@ -13,12 +13,27 @@ export function trackCapo(song: SongTab, track: TabTrack): number {
   return track.capo ?? song.capo ?? 0;
 }
 
+const TONE_NAMES = new Set<GuitarTone>(["acoustic", "clean", "distorted"]);
+
+/** A saved or linked "lo-fi" choice is not a tone. Callers use the song default instead. */
+export function normalizeGuitarTone(value: unknown, fallback: GuitarTone): GuitarTone {
+  if (typeof value !== "string") return fallback;
+  const raw = value.trim().toLowerCase().replace(/[\s_]/g, "-");
+  if (raw === "lo-fi" || raw === "lofi") return fallback;
+  return TONE_NAMES.has(raw as GuitarTone) ? (raw as GuitarTone) : fallback;
+}
+
 export function trackTone(song: SongTab, track: TabTrack): GuitarTone {
-  if (track.tone) return track.tone;
-  if (track.instrument === "bass") return "clean";
-  if (song.genre === "Metal") return "distorted";
-  if (song.genre === "Traditional" || song.genre === "Folk") return "acoustic";
-  return "clean";
+  const fallback: GuitarTone =
+    track.instrument === "bass"
+      ? "clean"
+      : song.genre === "Metal"
+        ? "distorted"
+        : song.genre === "Traditional" || song.genre === "Folk"
+          ? "acoustic"
+          : "clean";
+  if (track.tone) return normalizeGuitarTone(track.tone, fallback);
+  return fallback;
 }
 
 export function sectionNames(song: SongTab, trackIndex = 0): string[] {

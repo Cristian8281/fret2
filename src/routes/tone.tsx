@@ -7,7 +7,7 @@ export const Route = createFileRoute("/tone")({ component: TonePage });
 function Knob({ label, value }: { label: string; value: number }) {
   const deg = -120 + (value / 10) * 240;
   return (
-    <div className="flex w-16 flex-col items-center gap-1">
+    <div className="flex w-16 flex-col items-center gap-1" title={label}>
       <div className="relative size-12 rounded-full border border-border bg-surface">
         <span
           className="absolute left-1/2 top-1.5 h-3 w-px origin-bottom bg-fg"
@@ -15,7 +15,7 @@ function Knob({ label, value }: { label: string; value: number }) {
         />
       </div>
       <span className="font-mono text-[10px] text-subtle">{value}</span>
-      <span className="text-[10px] text-muted">{label}</span>
+      <span className="whitespace-nowrap text-[10px] text-muted">{label}</span>
     </div>
   );
 }

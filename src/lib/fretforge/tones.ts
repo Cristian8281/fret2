@@ -23,7 +23,7 @@ export const TONE_PATCHES: TonePatch[] = [
       { id: "treble", label: "Treble", value: 6 },
       { id: "drive", label: "OD", value: 3 },
       { id: "delay", label: "Delay", value: 2 },
-      { id: "reverb", label: "Verb", value: 3 },
+      { id: "reverb", label: "Reverb", value: 3 },
     ],
   },
   {
@@ -39,7 +39,7 @@ export const TONE_PATCHES: TonePatch[] = [
       { id: "treble", label: "Treble", value: 7 },
       { id: "drive", label: "OD", value: 6 },
       { id: "delay", label: "Delay", value: 1 },
-      { id: "reverb", label: "Verb", value: 2 },
+      { id: "reverb", label: "Reverb", value: 2 },
     ],
   },
   {
@@ -55,7 +55,7 @@ export const TONE_PATCHES: TonePatch[] = [
       { id: "treble", label: "Treble", value: 5 },
       { id: "drive", label: "OD", value: 2 },
       { id: "delay", label: "Delay", value: 2 },
-      { id: "reverb", label: "Verb", value: 4 },
+      { id: "reverb", label: "Reverb", value: 4 },
     ],
   },
   {
@@ -71,7 +71,7 @@ export const TONE_PATCHES: TonePatch[] = [
       { id: "treble", label: "Treble", value: 4 },
       { id: "drive", label: "Level", value: 6 },
       { id: "delay", label: "Delay", value: 4 },
-      { id: "reverb", label: "Verb", value: 3 },
+      { id: "reverb", label: "Reverb", value: 3 },
     ],
   },
   {
@@ -87,7 +87,7 @@ export const TONE_PATCHES: TonePatch[] = [
       { id: "treble", label: "Treble", value: 6 },
       { id: "drive", label: "Comp", value: 5 },
       { id: "delay", label: "Delay", value: 8 },
-      { id: "reverb", label: "Verb", value: 8 },
+      { id: "reverb", label: "Reverb", value: 8 },
     ],
   },
   {
@@ -103,7 +103,7 @@ export const TONE_PATCHES: TonePatch[] = [
       { id: "treble", label: "Treble", value: 7 },
       { id: "drive", label: "Comp", value: 5 },
       { id: "delay", label: "Delay", value: 1 },
-      { id: "reverb", label: "Verb", value: 2 },
+      { id: "reverb", label: "Reverb", value: 2 },
     ],
   },
 ];

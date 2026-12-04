@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { bandEnergy, processPatch, renderPluck, spectrum } from "./audio.ts";
 import { CHECKED } from "./excerpts.ts";
 import { RECORDINGS } from "./recordings.ts";
-import { ingestSongToneNdjson, mergeSongTones, patchForChoice, songToneFor, SONG_TONES, TONE_BATCH_A, TONE_BATCH_B, TONE_BATCH_C } from "./song-tone.ts";
+import { normalizeGuitarTone } from "./tracks.ts";
+import { ingestSongToneNdjson, mergeSongTones, patchForChoice, PLAYBACK_KNOBS, songToneFor, SONG_TONES, TONE_BATCH_A, TONE_BATCH_B, TONE_BATCH_C } from "./song-tone.ts";
 import { toneForSong } from "./tones.ts";
 
 function distance(a: Float32Array, b: Float32Array) {
@@ -25,6 +26,14 @@ function rms(samples: Float32Array) {
 }
 
 describe("song tones", () => {
+  it("treats a saved lo-fi tone as the default", () => {
+    assert.equal(normalizeGuitarTone("lo-fi", "clean"), "clean");
+    assert.equal(normalizeGuitarTone("lofi", "distorted"), "distorted");
+    assert.equal(normalizeGuitarTone("acoustic", "clean"), "acoustic");
+    assert.equal(PLAYBACK_KNOBS.some((knob) => knob.id === "loFi"), false);
+    assert.equal(PLAYBACK_KNOBS.find((knob) => knob.id === "reverb")?.label, "Reverb");
+  });
+
   const dry = renderPluck({ freq: 110, sampleRate: 8000, seconds: 0.6, tone: "clean", palm: false, velocity: 1, seed: 4, dry: true });
 
   it("makes the Everlong intro duller and quieter than the chorus", () => {
