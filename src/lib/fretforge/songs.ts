@@ -5,33 +5,42 @@ import type { SongTab, TabCol } from "./types";
 
 const rec = RECORDINGS;
 
-const sna = grid("7*6 7*2 10*2 7*2 5*4 3*8 2*8");
-const snaChords = grid("0:7+1:9*6 0:7+1:9*2 0:10+1:12*2 0:7+1:9*2 0:5+1:7*4 0:3+1:5*8 0:2+1:4*8");
-const snaHigh = grid("1:7*6 1:7*2 1:10*2 1:7*2 1:5*4 1:3*8 1:2*8");
+const sna = grid("1:7*6 1:7*2 1:10*2 1:7*2 1:5*4 1:3*8 1:2*8");
+const snaChords = grid("1:7+2:9*6 1:7+2:9*2 1:10+2:12*2 1:7+2:9*2 1:5+2:7*4 1:3+2:5*8 1:2+2:4*8");
+const snaTurn = eighths("0:3+1:5 0:3+1:5 0:3+1:5 0:3+1:5 0:5+1:7 0:5+1:7 0:5+1:7 0:5+1:7");
 const snaSlide = grid("3:4su 3:4 3:7 3:7 3:4 3:2 2:2 2:2 2:0 2:0 1:3 1:3 1:2 1:2 0:2 0:2");
 
 const smoke = eighths("2:0+3:0 2:3+3:3 2:5+3:5 . 2:0+3:0 2:3+3:3 2:6+3:6 2:5+3:5 2:0+3:0 2:3+3:3 2:5+3:5 . 2:3+3:3 2:0+3:0 . .");
+const smokeVerse = eighths("0:3+1:5+2:5 0:3+1:5+2:5 0:1+1:3+2:3 0:1+1:3+2:3 0:3+1:5+2:5 0:1+1:3+2:3 0:3+1:5+2:5 0:1+1:3+2:3");
+const smokeChorus = eighths("0:8+1:10 0:8+1:10 0:4+1:6 0:4+1:6 0:3+1:5 0:3+1:5 0:8+1:10 0:3+1:5");
 const smokeLead = eighths("3:0 3:3 3:5 3:7 3:5 3:3 3:0 3:3 4:3 4:1 3:0 3:3 3:5 3:3 3:0 .");
 
-const caa = eighths("0 0 1 2 2 1 0 .");
+const caa = eighths("0:0 0:0 0:1 0:2 0:2 0:1 0:0 .");
+const caaChorus = eighths("0:0+1:2 0:0+1:2 0:3+1:5 0:3+1:5 0:5+1:7 0:5+1:7 0:3+1:5 0:0+1:2");
 const caaHigh = eighths("3:0 3:0 3:2 3:4 3:4 3:2 3:0 .");
 
-const sand = grid("0pm 0pm . . 7pm 7pm 5pm 5pm 0pm 0pm 3pm 2pm 0pm . . .");
-const sandChorus = eighths("0:0+1:2 0:8+1:10 0:3+1:5 0:7+1:9 0:0+1:2 0:8+1:10 0:3+1:5 0:7+1:9");
-const sandClean = eighths("4:0 3:0 2:2 3:0 4:0 3:2 3:0 2:2");
+const sand = grid("0:0pm 0:0pm . . 0:6pm 0:6pm 0:5pm 0:5pm 0:0pm 0:0pm 0:3pm 0:2pm 0:0pm . . .");
+const sandChorus = [
+  ...grid("0:2+1:4*6 1:3+2:5*4 1:2+2:4*6"),
+  ...grid("0:2+1:4*16"),
+  ...grid("0:2+1:4*16"),
+  ...grid("0:0+1:2*16"),
+];
+const sandClean = eighths("1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5");
 
 const sweetCell = (fret: number, stringIndex: number) =>
   grid(`${stringIndex}:${fret} 4:15 3:14 3:12 5:15 3:14 5:14 3:14`);
 const sweetIntro = [...times(sweetCell(12, 2), 4), ...times(sweetCell(14, 2), 4), ...times(sweetCell(12, 3), 4)];
 const sweetChords = eighths("2:0+3:2+4:3+5:2 1:3+2:2+3:0+4:1+5:0 0:3+1:2+2:0+3:0+4:0+5:3 2:0+3:2+4:3+5:2");
-const sweetLead = eighths("5:10 5:10 5:12 5:10 4:10 4:8 4:7 4:8");
+const sweetLead = eighths("3:14 3:12 3:11 3:14 3:12 3:11 3:14 2:12");
 
 const wallHit = "x.x..x.x.x..x.x.";
-function wall(shape: string): TabCol[] {
-  const hit = grid(shape)[0]!;
+const wallHalfHit = "x.x.x.x.";
+function wall(shape: string, pattern = wallHit): TabCol[] {
+  const strum = grid(shape)[0]!;
   const cols: TabCol[] = [];
-  for (const mark of wallHit) {
-    const notes = mark === "x" ? hit.n.map((note) => ({ ...note })) : [];
+  for (const mark of pattern) {
+    const notes = mark === "x" ? strum.n.map((note) => ({ ...note })) : [];
     const prev = cols[cols.length - 1];
     const same = prev && prev.n.length === notes.length && prev.n.every((note, i) => note.s === notes[i]?.s && note.f === notes[i]?.f);
     if (prev && same) prev.d += 1;
@@ -39,36 +48,54 @@ function wall(shape: string): TabCol[] {
   }
   return cols;
 }
-const wallVerse = [...wall("0:0+1:2+2:2+3:0+4:3+5:3"), ...wall("0:3+1:2+2:0+3:0+4:3+5:3"), ...wall("2:0+3:2+4:3+5:3"), ...wall("1:0+2:2+3:0+4:3+5:3")];
+const wallHalf = (shape: string) => wall(shape, wallHalfHit);
+const wallEm = "0:0+1:2+2:2+3:0+4:3+5:3";
+const wallG = "0:3+1:2+2:0+3:0+4:3+5:3";
+const wallD = "2:0+3:2+4:3+5:3";
+const wallA = "1:0+2:2+3:0+4:3+5:3";
+const wallC = "1:3+2:2+3:0+4:3+5:3";
+const wallVerse = [...wallHalf(wallEm), ...wallHalf(wallG), ...wallHalf(wallD), ...wallHalf(wallA)];
+const wallChorus = [...wallHalf(wallC), ...wallHalf(wallEm), ...wallHalf(wallG), ...wallHalf(wallEm)];
+const wallPre = [...wallHalf(wallC), ...wallHalf(wallD), ...wall(wallEm)];
 
-const iron = grid("0:7+1:9*8 0:10+1:12*2 0:10+1:12*2 0:12+1:14*2 0:12+1:14*2 0:15+1:17*8 .*8");
+const iron = grid("0:7+1:9*8 0:10+1:12*2 0:10+1:12*2 0:12+1:14*2 0:12+1:14*2 0:15+1:17*4 0:14+1:16*2 0:15+1:17*2 0:14+1:16*2 0:10+1:12*2 0:12+1:14*4");
 const ironVerse = eighths("0:7+1:9 0:7+1:9 0:10+1:12 0:12+1:14 0:10+1:12 0:7+1:9 0:5+1:7 0:7+1:9");
 
-const stair = eighths("1:0 2:2 3:2 4:1 5:0 4:1 3:2 2:2");
-const stairNext = eighths("5:0 4:1 3:2 2:1 1:0 2:1 3:2 4:1");
-const stairSolo = eighths("5:12 5:15 5:12 4:13 4:12 3:14 3:12 4:12");
+const stair = eighths("2:7 3:5 4:5 5:5 2:6+5:7 4:5 3:5 5:7");
+const stairNext = eighths("2:5+5:8 2:4+5:2 4:3 2:3 3:2 4:1 5:0 4:1");
+const stairSolo = eighths("3:7 5:5 4:8 4:5 3:7 3:5 2:7 1:8");
 
-const nem = grid("0:0*3 1:2*3 2:2*3 3:0*3 4:0*3 5:0*3 4:0*3 3:0*3");
+const nem = eighths("0:0 3:0 4:0 5:0 4:0 3:0");
+const nemStrum = eighths("2:0+3:2+4:3+5:2 2:0+3:2+4:3+5:2 1:3+2:2+3:0+4:1+5:0 1:0+2:2+3:2+4:2+5:0 0:0+1:2+2:2+3:0 0:0+1:2+2:2");
 const nemChords = eighths("0:0+1:2+2:2+3:0 0:0+1:2+2:2+3:0 0:0+1:0+2:2+3:2 0:3+1:3+2:2+3:0 0:3+1:2+2:0+3:0 0:3+1:2+2:0+3:0");
 
-const wish = eighths("5:3 5:3 5:3 5:3 5:2 5:0 5:2 5:0 . . 5:0 5:2 5:3 5:2 5:0 .");
-const wishChords = eighths("0:0+1:2+2:2+3:0 0:0+1:2+2:2+3:0 0:3+1:2+2:0+3:0 0:3+1:2+2:0+3:0 0:0+1:0+2:2+3:2 0:0+1:0+2:2+3:2 0:3+1:2+2:0+3:0 0:3+1:2+2:0+3:0");
+const wish = eighths("3:2su 3:4 4:3 3:4 2:0 2:0 1:0 1:2");
+const wishHold = (shape: string) => eighths(Array.from({ length: 8 }, () => shape).join(" "));
+const wishChords = [
+  ...wishHold("1:3+2:2+3:0+4:1+5:0"),
+  ...wishHold("2:0+3:2+4:3+5:2"),
+  ...wishHold("1:0+2:2+3:2+4:1+5:0"),
+  ...wishHold("0:3+1:2+2:0+3:0+4:0+5:3"),
+  ...wishHold("2:0+3:2+4:3+5:2"),
+  ...wishHold("1:3+2:2+3:0+4:1+5:0"),
+  ...wishHold("1:0+2:2+3:2+4:1+5:0"),
+  ...wishHold("0:3+1:2+2:0+3:0+4:0+5:3"),
+];
 
 const hotel = (shape: string) => eighths(`${shape} ${shape} ${shape} ${shape} ${shape} ${shape} ${shape} ${shape}`);
 const hotelCycle = [
-  ...hotel("1:2+2:4+3:4+4:3+5:2"),
-  ...hotel("0:2+1:4+2:4+3:3+4:2+5:2"),
-  ...hotel("1:0+2:2+3:2+4:2+5:0"),
-  ...hotel("0:0+1:2+2:2+3:1+4:0+5:0"),
-  ...hotel("0:3+1:2+2:0+3:0+4:0+5:3"),
+  ...hotel("0:0+1:2+2:2"),
+  ...hotel("1:2+2:1+3:2+4:0+5:2"),
   ...hotel("2:0+3:2+4:3+5:2"),
-  ...hotel("0:0+1:2+2:2+3:0+4:0+5:0"),
-  ...hotel("0:2+1:4+2:4+3:3+4:2+5:2"),
+  ...hotel("1:0+2:2+3:2+4:2+5:0"),
+  ...hotel("1:3+2:2+3:0+4:1+5:0"),
+  ...hotel("0:3+1:2+2:0+5:3"),
+  ...hotel("1:0+2:2+3:2+4:1+5:0"),
+  ...hotel("1:2+2:1+3:2+4:0+5:2"),
 ];
-const hotelLead = eighths("5:7 5:7 5:10 5:7 4:8 4:7 4:5 5:7");
-
-const bird = eighths("0:3 3:0 4:0 3:0 5:3 4:1 3:0 0:3 1:0 2:0 4:3 5:3 4:0 3:0 1:2 0:3");
-const birdB = eighths("0:1 3:2 4:3 5:3 4:1 3:2 0:1 1:3 2:2 4:3 5:1 4:0 3:0 2:0 1:0 0:1");
+const hotelSolo = eighths("5:7 4:7 5:10 4:10 5:9 4:9 5:7 4:7");
+const bird = eighths("0:3+4:0 3:0 1:0+4:1 3:0 1:2+4:3 3:0 1:10+4:12 3:0");
+const birdB = eighths("1:8+4:10 3:0 1:7+4:8 3:0 1:5+4:6 3:0 1:3+4:5 3:0");
 
 function song(slug: string, extra: Omit<Parameters<typeof makeSong>[0], "bpm" | "tuning" | "capo" | "key" | "timeSig">): SongTab {
   const meta = rec[slug];
@@ -94,7 +121,7 @@ export const ROCK: SongTab[] = [
     techniques: ["su"],
     featured: true,
     accuracy: "needs-review",
-    accuracyNote: "Main riff on the low E in standard tuning: dotted quarter, eighth, eighth, eighth, quarter, half, half. E E G E D C B. The record is open-A slide on a Kay, an octave down. These notes are unchanged. Chorus plays the same roots as power chords.",
+    accuracyNote: "Riff is on the A string, frets 7-7-10-7-5-3-2, so it sounds E E G E D C B. The record is still open-A slide an octave down. Chorus power chords use those same roots. Every section stays needs-review.",
     coverage: "Intro, verse, pre-chorus, chorus, slide break, and outro.",
     attribution: "Original fret² transcription of the recording.",
     ownership: "Transcription written for fret²",
@@ -107,11 +134,11 @@ export const ROCK: SongTab[] = [
         accuracyNote: "Written in standard tuning. The record is open A.",
         sections: [
           section("Intro", times(sna, 4), "needs-review"),
-          section("Verse", times(sna, 16), "needs-review"),
-          section("Pre-chorus", times(sna, 4), "needs-review"),
-          section("Chorus", times(sna, 16), "needs-review"),
+          section("Verse", times(sna, 8), "needs-review"),
+          section("Pre-chorus", times(snaTurn, 2), "needs-review"),
+          section("Chorus", times(sna, 4), "needs-review"),
           section("Slide break", times(sna, 4), "needs-review"),
-          section("Outro", times(sna, 8), "needs-review"),
+          section("Outro", times(sna, 11), "needs-review"),
         ],
       }),
       guitar({
@@ -121,12 +148,12 @@ export const ROCK: SongTab[] = [
         accuracy: "needs-review",
         accuracyNote: "Written in standard tuning. The record is open A.",
         sections: [
-          section("Intro", times(sna, 4), "needs-review"),
-          section("Verse", times(sna, 16), "needs-review"),
-          section("Pre-chorus", times(snaHigh, 4), "needs-review"),
-          section("Chorus", times(snaChords, 16), "needs-review"),
+          section("Intro", times(grid("1:7*16"), 4), "needs-review"),
+          section("Verse", times(grid("1:7*16"), 8), "needs-review"),
+          section("Pre-chorus", times(snaTurn, 2), "needs-review"),
+          section("Chorus", times(snaChords, 4), "needs-review"),
           section("Slide break", times(snaSlide, 8), "needs-review"),
-          section("Outro", times(snaChords, 8), "needs-review"),
+          section("Outro", times(snaChords, 11), "needs-review"),
         ],
       }),
     ],
@@ -167,11 +194,11 @@ export const ROCK: SongTab[] = [
         name: "Rhythm Guitar",
         tone: "distorted",
         sections: [
-          section("Intro", times(smoke, 4), "verified"),
-          section("Verse", times(smoke, 8), "verified"),
-          section("Chorus", times(smoke, 8), "verified"),
-          section("Solo", times(smoke, 8), "partly-verified"),
-          section("Outro", times(smoke, 4), "verified"),
+          section("Intro", times(smoke, 4), "needs-review"),
+          section("Verse", times(smokeVerse, 8), "needs-review"),
+          section("Chorus", times(smokeChorus, 8), "needs-review"),
+          section("Solo", times(smoke, 8), "needs-review"),
+          section("Outro", times(smoke, 4), "needs-review"),
         ],
       }),
       guitar({
@@ -179,11 +206,11 @@ export const ROCK: SongTab[] = [
         name: "Lead Guitar",
         tone: "distorted",
         sections: [
-          section("Intro", times(smoke, 4), "verified"),
-          section("Verse", times(smoke, 8), "partly-verified"),
-          section("Chorus", times(smokeLead, 8), "needs-review"),
+          section("Intro", times(smoke, 4), "needs-review"),
+          section("Verse", times(smokeVerse, 8), "needs-review"),
+          section("Chorus", times(smokeChorus, 8), "needs-review"),
           section("Solo", times(smokeLead, 8), "needs-review"),
-          section("Outro", times(smoke, 4), "partly-verified"),
+          section("Outro", times(smoke, 4), "needs-review"),
         ],
       }),
     ],
@@ -209,11 +236,11 @@ export const ROCK: SongTab[] = [
         tone: "clean",
         tuning: HALF,
         sections: [
-          section("Intro", times(caa, 8), "verified"),
-          section("Verse", times(caa, 8), "verified"),
-          section("Chorus", times(caa, 8), "needs-review"),
+          section("Intro", times(caa, 8), "needs-review"),
+          section("Verse", times(caa, 8), "needs-review"),
+          section("Chorus", times(caaChorus, 8), "needs-review"),
           section("Bridge", times(caa, 4), "needs-review"),
-          section("Outro", times(caa, 8), "partly-verified"),
+          section("Outro", times(caa, 8), "needs-review"),
         ],
       }),
       guitar({
@@ -222,11 +249,11 @@ export const ROCK: SongTab[] = [
         tone: "clean",
         tuning: HALF,
         sections: [
-          section("Intro", times(caa, 8), "verified"),
+          section("Intro", times(caa, 8), "needs-review"),
           section("Verse", times(caaHigh, 8), "needs-review"),
           section("Chorus", times(caaHigh, 8), "needs-review"),
           section("Bridge", times(caaHigh, 4), "needs-review"),
-          section("Outro", times(caa, 8), "partly-verified"),
+          section("Outro", times(caa, 8), "needs-review"),
         ],
       }),
     ],
@@ -251,12 +278,12 @@ export const ROCK: SongTab[] = [
         name: "Distorted Guitar",
         tone: "distorted",
         sections: [
-          section("Clean intro", times(sand, 8), "needs-review"),
-          section("Main riff", times(sand, 8), "verified"),
-          section("Verse", times(sand, 16), "partly-verified"),
-          section("Chorus", times(sandChorus, 16), "needs-review"),
+          section("Clean intro", [...times(grid("1:7+2:5*16"), 6), ...times(sand, 2)], "needs-review"),
+          section("Main riff", times(sand, 8), "needs-review"),
+          section("Verse", times(eighths("0:0+1:2 0:0pm 0:0pm 0:0pm 0:0pm 0:0pm 0:0pm 0:1+1:3"), 16), "needs-review"),
+          section("Chorus", times(sandChorus, 4), "needs-review"),
           section("Solo", times(sand, 16), "needs-review"),
-          section("Outro", times(sand, 8), "partly-verified"),
+          section("Outro", times(sand, 8), "needs-review"),
         ],
       }),
       guitar({
@@ -266,10 +293,10 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Clean intro", times(sandClean, 8), "needs-review"),
           section("Main riff", times(sandClean, 8), "needs-review"),
-          section("Verse", times(sand, 16), "partly-verified"),
-          section("Chorus", times(sandChorus, 16), "needs-review"),
+          section("Verse", times(sand, 16), "needs-review"),
+          section("Chorus", times(sandChorus, 4), "needs-review"),
           section("Solo", times(eighths("5:7 5:10 5:12 5:10 5:7 4:8 4:7 5:7 5:3 5:5 5:7 5:5 5:3 4:5 4:3 5:3"), 8), "needs-review"),
-          section("Outro", times(sand, 8), "partly-verified"),
+          section("Outro", times(sand, 8), "needs-review"),
         ],
       }),
     ],
@@ -295,11 +322,11 @@ export const ROCK: SongTab[] = [
         tone: "distorted",
         tuning: HALF,
         sections: [
-          section("Intro", times(sweetIntro, 2), "verified"),
-          section("Verse", times(sweetIntro, 4), "partly-verified"),
+          section("Intro", times(sweetIntro, 2), "needs-review"),
+          section("Verse", times(sweetIntro, 4), "needs-review"),
           section("Chorus", times(sweetCell(12, 2), 16), "needs-review"),
           section("Solo", times(sweetLead, 16), "needs-review"),
-          section("Outro", times(sweetIntro, 2), "partly-verified"),
+          section("Outro", times(sweetIntro, 2), "needs-review"),
         ],
       }),
       guitar({
@@ -338,10 +365,10 @@ export const ROCK: SongTab[] = [
         tone: "acoustic",
         capo: 2,
         sections: [
-          section("Verse", times(wallVerse, 4), "verified"),
-          section("Chorus", times(wallVerse, 4), "partly-verified"),
-          section("Bridge", times(wallVerse, 2), "needs-review"),
-          section("Outro", times(wallVerse, 4), "partly-verified"),
+          section("Verse", times(wallVerse, 8), "needs-review"),
+          section("Pre-chorus", times(wallPre, 2), "needs-review"),
+          section("Chorus", times(wallChorus, 8), "needs-review"),
+          section("Outro", times(wallChorus, 8), "needs-review"),
         ],
       }),
     ],
@@ -365,11 +392,11 @@ export const ROCK: SongTab[] = [
         name: "Rhythm Guitar",
         tone: "distorted",
         sections: [
-          section("Main riff", times(iron, 4), "verified"),
+          section("Main riff", times(iron, 4), "needs-review"),
           section("Verse", times(ironVerse, 8), "needs-review"),
-          section("Chorus", times(iron, 4), "partly-verified"),
+          section("Chorus", grid("0:0+1:2*8 0:5+1:7*4 0:7*1 0:5*1 0:3*1 0:5*1"), "needs-review"),
           section("Solo", times(ironVerse, 8), "needs-review"),
-          section("Outro", times(iron, 4), "partly-verified"),
+          section("Outro", times(iron, 4), "needs-review"),
         ],
       }),
     ],
@@ -420,10 +447,10 @@ export const ROCK: SongTab[] = [
         name: "Fingerstyle",
         tone: "clean",
         sections: [
-          section("Intro", times(nem, 4), "partly-verified"),
+          section("Intro", times(nem, 8), "needs-review"),
           section("Verse", times(nemChords, 8), "needs-review"),
-          section("Chorus", times(nem, 4), "needs-review"),
-          section("Outro", times(nem, 4), "partly-verified"),
+          section("Chorus", times(nemStrum, 4), "needs-review"),
+          section("Outro", times(nem, 8), "needs-review"),
         ],
       }),
     ],
@@ -447,10 +474,10 @@ export const ROCK: SongTab[] = [
         name: "Melody",
         tone: "acoustic",
         sections: [
-          section("Intro", times(wish, 2), "partly-verified"),
-          section("Verse", times(wish, 4), "needs-review"),
-          section("Chorus", times(wish, 4), "needs-review"),
-          section("Outro", times(wish, 2), "partly-verified"),
+          section("Intro", times(wish, 8), "needs-review"),
+          section("Verse", times(wish, 8), "needs-review"),
+          section("Chorus", times(wish, 8), "needs-review"),
+          section("Outro", times(wish, 8), "needs-review"),
         ],
       }),
       guitar({
@@ -458,10 +485,10 @@ export const ROCK: SongTab[] = [
         name: "Chords",
         tone: "acoustic",
         sections: [
-          section("Intro", times(wishChords, 4), "needs-review"),
-          section("Verse", times(wishChords, 8), "needs-review"),
-          section("Chorus", times(wishChords, 8), "needs-review"),
-          section("Outro", times(wishChords, 4), "needs-review"),
+          section("Intro", wishChords, "needs-review"),
+          section("Verse", wishChords, "needs-review"),
+          section("Chorus", wishChords, "needs-review"),
+          section("Outro", wishChords, "needs-review"),
         ],
       }),
     ],
@@ -475,7 +502,7 @@ export const ROCK: SongTab[] = [
     difficulty: 2,
     techniques: [],
     accuracy: "partly-verified",
-    accuracyNote: "74 BPM, no capo, B minor. Intro cycle Bm F# A E G D Em F#, each chord arpeggiated for a bar.",
+    accuracyNote: "74 BPM, B minor. The 12-string arpeggio is capo 7, Em-family shapes. The lead is capo 0. Chorus is one 8-bar pass. The solo follows the verse chords instead of one repeated lick.",
     coverage: "Intro, verse, chorus, solo, and outro.",
     attribution: "Original fret² transcription of the recording.",
     ownership: "Transcription written for fret²",
@@ -484,24 +511,30 @@ export const ROCK: SongTab[] = [
         id: "arp",
         name: "Arpeggio",
         tone: "clean",
+        capo: 7,
         sections: [
-          section("Intro", times(hotelCycle, 2), "partly-verified"),
-          section("Verse", times(hotelCycle, 2), "partly-verified"),
-          section("Chorus", times(hotelCycle, 2), "partly-verified"),
-          section("Solo", times(hotelCycle, 2), "partly-verified"),
-          section("Outro", hotelCycle, "partly-verified"),
+          section("Intro", times(hotelCycle, 2), "needs-review"),
+          section("Verse", times(hotelCycle, 2), "needs-review"),
+          section("Chorus", hotelCycle, "needs-review"),
+          section("Verse 2", times(hotelCycle, 2), "needs-review"),
+          section("Chorus 2", hotelCycle, "needs-review"),
+          section("Verse 3", times(hotelCycle, 2), "needs-review"),
+          section("Solo", times(hotelCycle, 5), "needs-review"),
         ],
       }),
       guitar({
         id: "lead",
         name: "Lead Guitar",
         tone: "clean",
+        capo: 0,
         sections: [
-          section("Intro", times(hotelLead, 16), "needs-review"),
-          section("Verse", times(hotelLead, 16), "needs-review"),
-          section("Chorus", times(hotelLead, 16), "needs-review"),
-          section("Solo", times(hotelLead, 16), "needs-review"),
-          section("Outro", times(hotelLead, 8), "needs-review"),
+          section("Intro", times(hotelSolo, 16), "needs-review"),
+          section("Verse", times(hotelSolo, 16), "needs-review"),
+          section("Chorus", times(hotelSolo, 8), "needs-review"),
+          section("Verse 2", times(hotelSolo, 16), "needs-review"),
+          section("Chorus 2", times(hotelSolo, 8), "needs-review"),
+          section("Verse 3", times(hotelSolo, 16), "needs-review"),
+          section("Solo", times(hotelSolo, 40), "needs-review"),
         ],
       }),
     ],
@@ -525,7 +558,7 @@ export const ROCK: SongTab[] = [
         name: "Fingerstyle",
         tone: "acoustic",
         sections: [
-          section("Verse", times(bird, 8), "needs-review"),
+          section("Verse", times(bird, 16), "needs-review"),
           section("Bridge", times(birdB, 4), "needs-review"),
           section("Outro", times(bird, 4), "needs-review"),
         ],

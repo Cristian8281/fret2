@@ -33,11 +33,12 @@ function threeEighths(shape: string): string {
 const climb = eighths(
   [
     threeEighths(octave(4, 6)),
-    threeEighths(octave(5, 7)),
-    threeEighths(octave(7, 9)),
-    threeEighths(octave(9, 11)),
-    `${octave(10, 12)} ${octave(10, 12)}`,
-    `${octave(12, 14)} ${octave(12, 14)}`,
+    `${octave(5, 7)} ${octave(5, 7)} ${octave(5, 7)} ${octave(5, 7)} ${octave(5, 7)}`,
+    octave(7, 9),
+    `${octave(9, 11)} ${octave(9, 11)} ${octave(9, 11)}`,
+    octave(9, 11),
+    `${octave(10, 12)}su ${octave(10, 12)}`,
+    octave(9, 11),
   ].join(" "),
 );
 const a5 = eighthHits("0:7+1:7+2:7+3:9", 8);
@@ -45,8 +46,8 @@ const pre = [...times([...climb, ...a5], 2), ...climb];
 const b5 = eighthHits("0:9+1:9+2:9+3:11", 8);
 const g5 = eighthHits("0:5+1:5+2:5+3:7", 8);
 const d5 = eighthHits("0:0+1:0+2:0+3:2+4:3", 8);
-const chorus = [...b5, ...g5, ...d5, ...b5, ...g5, ...d5, ...a5, ...g5];
-const finalChorus = [...b5, ...g5, ...d5, ...b5, ...g5, ...g5, ...g5, ...g5];
+const chorus = [...b5, ...g5, ...d5, ...d5, ...b5, ...g5, ...d5, ...d5, ...b5, ...g5, ...d5, ...a5, ...g5, ...g5];
+const finalChorus = [...b5, ...g5, ...d5, ...d5, ...b5, ...g5, ...d5, ...d5, ...b5, ...g5, ...d5, ...a5, ...g5, ...g5, ...g5, ...g5];
 const ring = eighthHits("0:0+1:9+2:11+3:11", 8);
 const shortClimb = eighths(
   [threeEighths(octave(4, 6)), threeEighths(octave(5, 7)), `${octave(7, 9)} ${octave(7, 9)}`].join(" "),
@@ -66,7 +67,7 @@ const held = [...grid("1:9+2:11+3:9*16"), ...grid(".*96")];
 const sparse = grid("1:9+2:11+3:9 .*15");
 
 export const everlongAccuracyNote =
-  "Drop D, no capo, 158 BPM, D major, 4/4. Intro and verses are the 7-bar Dmaj7 / Bsus2 / Gsus2 / Bsus2 shapes: Dmaj7 and Bsus2 at frets 9–11, Gsus2 at frets 5–7, over a low-D drone. The pre-chorus walks octaves up from the 4th fret. Chorus G5 and A5 use the A string. Chorus voicings stay contested. Repeat counts were not click-counted, so the song stays needs-review.";
+  "Drop D, no capo, 158 BPM, D major, 4/4. Intro and verses are the 7-bar Dmaj7 / Bsus2 / Gsus2 / Bsus2 shapes: Dmaj7 and Bsus2 at frets 9–11, Gsus2 at frets 5–7. Chorus is B5 G5 D5 D5, twice, then B5 G5 D5 A5 and two bars of G5. The final chorus holds four bars of G5. Every section stays needs-review until a guitarist checks the repeats against the record.";
 
 export const everlongCoverage =
   "Full album estimate: intro, verse, pre-chorus, chorus, second verse, pre-chorus, chorus, quiet bridge and rebuild, final chorus, and an outro that rings on Dmaj7.";
@@ -80,15 +81,18 @@ export const everlongTracks: SongTab["tracks"] = [
     accuracy: "needs-review",
     accuracyNote: "Intro and verses use the agreed 9th-position shapes. Chorus G5/A5 voicings stay contested. One track stays clean; the high-gain double is the lead part.",
     sections: [
-      section("Intro", times(riff, 4), "verified"),
-      section("Verse 1", times(riff, 3), "verified"),
+      section("Intro", times(riff, 3), "needs-review"),
+      section("Verse 1", times(riff, 2), "needs-review"),
+      section("Interlude", riff, "needs-review"),
+      section("Verse 2", times(riff, 2), "needs-review"),
       section("Pre-chorus", pre, "needs-review"),
-      section("Chorus", times(chorus, 2), "needs-review"),
-      section("Verse 2", times(riff, 3), "verified"),
+      section("Chorus", chorus, "needs-review"),
+      section("Interlude 2", riff, "needs-review"),
+      section("Verse 3", times(riff, 2), "needs-review"),
       section("Pre-chorus 2", pre, "needs-review"),
-      section("Chorus 2", times(chorus, 2), "needs-review"),
+      section("Chorus 2", chorus, "needs-review"),
       section("Quiet bridge", [...times(riff, 2), ...times(climb, 4), ...shortClimb], "needs-review"),
-      section("Final chorus", [...times(chorus, 1), ...finalChorus], "needs-review"),
+      section("Final chorus", finalChorus, "needs-review"),
       section("Outro", times(ring, 8), "needs-review"),
     ],
   }),
@@ -100,15 +104,18 @@ export const everlongTracks: SongTab["tracks"] = [
     accuracy: "needs-review",
     accuracyNote: "Each section has its own line: a held 9th-position overdub, the staccato 9/11 hook, octave doubles, the contested chorus chords, and a thin bridge. None of them is a repeated G-string scale.",
     sections: [
-      section("Intro", times(held, 4), "needs-review"),
-      section("Verse 1", times(hook, 3), "needs-review"),
+      section("Intro", times(held, 3), "needs-review"),
+      section("Verse 1", times(hook, 2), "needs-review"),
+      section("Interlude", held, "needs-review"),
+      section("Verse 2", times(hook, 2), "needs-review"),
       section("Pre-chorus", pre, "needs-review"),
-      section("Chorus", times(chorus, 2), "needs-review"),
-      section("Verse 2", times(hook, 3), "needs-review"),
+      section("Chorus", chorus, "needs-review"),
+      section("Interlude 2", times(sparse, 7), "needs-review"),
+      section("Verse 3", times(hook, 2), "needs-review"),
       section("Pre-chorus 2", pre, "needs-review"),
-      section("Chorus 2", times(chorus, 2), "needs-review"),
+      section("Chorus 2", chorus, "needs-review"),
       section("Quiet bridge", [...times(sparse, 14), ...times(climb, 4), ...shortClimb], "needs-review"),
-      section("Final chorus", [...times(chorus, 1), ...finalChorus], "needs-review"),
+      section("Final chorus", finalChorus, "needs-review"),
       section("Outro", times(ring, 8), "needs-review"),
     ],
   }),

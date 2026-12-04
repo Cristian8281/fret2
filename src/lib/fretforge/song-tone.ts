@@ -144,7 +144,7 @@ const BUILT_IN_TONES: SongTone[] = [
   row({
     song_slug: "everlong",
     part_id: "rhythm",
-    section_ids: ["Verse 1", "Verse 2", "Pre-chorus", "Pre-chorus 2"],
+    section_ids: ["Verse 1", "Verse 2", "Verse 3", "Interlude", "Interlude 2", "Pre-chorus", "Pre-chorus 2"],
     tuning_link: "DROP_D",
     rig: {
       guitar: "Same studio guitar as the intro",
@@ -196,7 +196,7 @@ const BUILT_IN_TONES: SongTone[] = [
   row({
     song_slug: "everlong",
     part_id: "lead",
-    section_ids: ["Verse 1", "Verse 2", "Pre-chorus", "Pre-chorus 2", "Chorus", "Chorus 2", "Final chorus", "Outro"],
+    section_ids: ["Verse 1", "Verse 2", "Verse 3", "Interlude", "Interlude 2", "Pre-chorus", "Pre-chorus 2", "Chorus", "Chorus 2", "Final chorus", "Outro"],
     tuning_link: "DROP_D",
     rig: {
       amp: "Mid-forward rock amp, not a metal stack",
@@ -239,8 +239,8 @@ const BUILT_IN_TONES: SongTone[] = [
       notes: "No wireless and no pedals of note. Malcolm did not use the SVDS.",
     },
     playback: { family: "crunch", gain: 5.5, bass: 3.5, mid: 4, treble: 7, presence: 6, compression: 1, chorus: 0, delay: 0, reverb: 1 },
-    confidence: 0.9,
-    status: "verified",
+    confidence: 0.8,
+    status: "needs-review",
     sources: [BACK_RHYTHM_SOURCE, BACK_MALCOLM_SOURCE],
     disagreements: "Gear identity is well sourced. The knob numbers are our starting point, eased from a magazine ballpark, not a quoted Malcolm setting.",
   }),
@@ -260,8 +260,8 @@ const BUILT_IN_TONES: SongTone[] = [
       ],
     },
     playback: { family: "crunch", gain: 6.5, bass: 4, mid: 6.5, treble: 6.5, presence: 7, compression: 3, delay: 0, reverb: 1.5, chorus: 0 },
-    confidence: 0.88,
-    status: "verified",
+    confidence: 0.72,
+    status: "needs-review",
     sources: [BACK_RHYTHM_SOURCE],
     disagreements: "Which SG played which overdub is not settled. Playback knobs are ours.",
   }),
