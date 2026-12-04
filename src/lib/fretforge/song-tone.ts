@@ -491,6 +491,5 @@ export const PLAYBACK_KNOBS: Array<{ id: keyof PlaybackPatch; label: string }> =
   { id: "treble", label: "Treble" },
   { id: "chorus", label: "Chorus" },
   { id: "delay", label: "Delay" },
-  { id: "reverb", label: "Verb" },
-  { id: "loFi", label: "Lo-fi" },
+  { id: "reverb", label: "Reverb" },
 ];

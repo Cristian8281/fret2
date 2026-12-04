@@ -29,7 +29,15 @@ import { withPreviewPrefix } from "@/lib/preview-path-prefix";
 
 type FretHeard = typeof globalThis & { __fretHeard?: string[] };
 
-type TabSearch = { v?: string; title?: string; artist?: string; mbid?: string };
+type TabSearch = { v?: string; title?: string; artist?: string; mbid?: string; tone?: ToneChoice };
+
+function toneFromSearch(value: unknown): ToneChoice | undefined {
+  if (typeof value !== "string") return undefined;
+  const raw = value.trim().toLowerCase().replace(/[\s_]/g, "-");
+  if (raw === "lo-fi" || raw === "lofi") return undefined;
+  if (raw === "original" || raw === "acoustic" || raw === "clean" || raw === "distorted") return raw;
+  return undefined;
+}
 
 export const Route = createFileRoute("/tab/$slug")({
   validateSearch: (s: Record<string, unknown>): TabSearch => ({
@@ -37,13 +45,14 @@ export const Route = createFileRoute("/tab/$slug")({
     title: typeof s.title === "string" ? s.title : undefined,
     artist: typeof s.artist === "string" ? s.artist : undefined,
     mbid: typeof s.mbid === "string" ? s.mbid : undefined,
+    tone: toneFromSearch(s.tone),
   }),
   component: TabPage,
 });
 
 function TabPage() {
   const { slug } = Route.useParams();
-  const { v, title: searchTitle, artist: searchArtist, mbid } = Route.useSearch();
+  const { v, title: searchTitle, artist: searchArtist, mbid, tone: searchTone } = Route.useSearch();
   const { user } = useAccount();
   const catalogHit = getBySlug(slug);
   const [tab, setTab] = useState<SongTab | undefined>(catalogHit);
@@ -92,7 +101,8 @@ function TabPage() {
       setDrafting(false);
       setWiki(versionsFor(next.title, next.artist));
       setSpeed(100);
-      setToneMode(songHasResearch(next.slug) ? "original" : (next.tracks[0] ? trackTone(next, next.tracks[0]) : "clean"));
+      const defaultTone = songHasResearch(next.slug) ? "original" : (next.tracks[0] ? trackTone(next, next.tracks[0]) : "clean");
+      setToneMode(searchTone ?? defaultTone);
       setKnobEdit(null);
       setFav(loadFavorites().includes(next.id));
       setSectionIndex(null);
@@ -124,7 +134,7 @@ function TabPage() {
       cancel = true;
       e.stop();
     };
-  }, [slug, catalogHit, v, searchTitle, searchArtist, mbid]);
+  }, [slug, catalogHit, v, searchTitle, searchArtist, mbid, searchTone]);
 
   const tempoNow = Math.round(((tab?.bpm ?? 100) * speed) / 100);
   const countBeats = tab?.timeSig[0] || 4;
@@ -570,8 +580,8 @@ function ToneStrip({
         {PLAYBACK_KNOBS.map((knob) => {
           const value = Number(patch[knob.id] ?? 0);
           return (
-            <label key={knob.id} className="flex items-center gap-2 text-[11px] text-muted">
-              <span className="w-12">{knob.label}</span>
+            <label key={knob.id} className="flex items-center gap-2 text-[11px] text-muted" title={knob.label}>
+              <span className="w-16 shrink-0 whitespace-nowrap">{knob.label}</span>
               <input
                 aria-label={knob.label}
                 type="range"
