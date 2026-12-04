@@ -2,13 +2,14 @@ import type { FingeringFinding } from "@/lib/fretforge/scout";
 import type { TabLink } from "@/lib/fretforge/tab-links";
 
 export function ScoutFlags({ findings }: { findings: FingeringFinding[] }) {
-  if (!findings.length) return null;
+  const flags = findings.filter((finding) => finding.confidence < 0.8);
+  if (!flags.length) return null;
   return (
     <section className="mt-4 rounded-sm border border-border px-3 py-3">
       <h2 className="font-display text-sm uppercase">Scout flags</h2>
-      <p className="mt-1 text-xs text-subtle">From the scout feed. These do not change the chart.</p>
+      <p className="mt-1 text-xs text-subtle">Findings under 0.8. These do not change the chart.</p>
       <ul className="mt-2 space-y-2">
-        {findings.map((finding, i) => (
+        {flags.map((finding, i) => (
           <li key={`${finding.tab_ref}-${finding.bar}-${i}`} className="text-sm">
             <div className="text-xs uppercase text-subtle">
               {finding.section}

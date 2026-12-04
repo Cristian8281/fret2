@@ -92,11 +92,11 @@ const GREENSLEEVES_B: Array<[string, number]> = [
 ];
 
 const CADENCE: Array<[string, number]> = [
-  ["G4", 1],
-  ["F#4", 1],
+  ["G4", 1.5],
+  ["F#4", 0.5],
   ["E4", 1],
-  ["D#4", 1],
-  ["C#4", 1],
+  ["D#4", 1.5],
+  ["C#4", 0.5],
   ["D#4", 1],
   ["E4", 6],
 ];
@@ -118,9 +118,9 @@ export const greensleeves: SongTab = {
   votes: 0,
   source: "catalog",
   excerpt: false,
-  accuracy: "partly-verified",
+  accuracy: "needs-review",
   accuracyNote:
-    "Complete traditional melody in E minor, plus a bass line on the roots. Rhythm is the usual 6/8 reading. Later ornamented versions are not written.",
+    "E minor traditional tune. The cadence uses a dotted 6/8 reading. Strain length is still the longer chart form and needs an ear against an 8-bar public-domain reading.",
   coverage: "Full traditional tune, both strains, with a bass part.",
   license: "CC0",
   attribution: "Traditional melody and a bass line written for fret². CC0.",
@@ -134,11 +134,11 @@ export const greensleeves: SongTab = {
       tuning: STD,
       capo: 0,
       tone: "acoustic",
-      accuracy: "partly-verified",
+      accuracy: "needs-review",
       accuracyNote: "Full melody, both strains, in E minor.",
       sections: [
-        { name: "Strain A", cols: [{ d: 10, n: [] }, ...line([...GREENSLEEVES_A, ...GREENSLEEVES_A.slice(1), ...CADENCE])] },
-        { name: "Strain B", cols: line([...GREENSLEEVES_B, ...GREENSLEEVES_B, ...CADENCE]) },
+        { name: "Strain A", accuracy: "needs-review", cols: [{ d: 10, n: [] }, ...line([...GREENSLEEVES_A, ...GREENSLEEVES_A.slice(1), ...CADENCE])] },
+        { name: "Strain B", accuracy: "needs-review", cols: line([...GREENSLEEVES_B, ...GREENSLEEVES_B, ...CADENCE]) },
       ],
     },
     {
@@ -148,20 +148,20 @@ export const greensleeves: SongTab = {
       tuning: STD,
       capo: 0,
       tone: "acoustic",
-      accuracy: "partly-verified",
+      accuracy: "needs-review",
       accuracyNote: "One root per bar under the melody. Not a separate historical bass part.",
       sections: [
-        { name: "Strain A", cols: [{ d: 12, n: [] }, ...bassBars(["E2", "D3", "C3", "B2", "E2", "D3", "C3", "E2", "C3", "E2"])] },
-        { name: "Strain B", cols: bassBars(["D3", "G2", "C3", "B2", "D3", "G2", "C3", "E2", "C3", "E2"]) },
+        { name: "Strain A", accuracy: "needs-review", cols: [{ d: 12, n: [] }, ...bassBars(["E2", "D3", "C3", "B2", "E2", "D3", "C3", "E2", "C3", "E2"])] },
+        { name: "Strain B", accuracy: "needs-review", cols: bassBars(["D3", "G2", "C3", "B2", "D3", "G2", "C3", "E2", "C3", "E2"]) },
       ],
     },
   ],
 };
 
 const SCARBOROUGH: Array<[string, number]> = [
-  ["D4", 2], ["D4", 4],
+  ["D4", 4], ["D4", 2],
   ["A4", 2], ["A4", 2], ["A4", 2],
-  ["E4", 2], ["F4", 2], ["E4", 2],
+  ["E4", 3], ["F4", 1], ["E4", 2],
   ["D4", 6],
   ["A4", 2], ["C5", 4],
   ["D5", 4], ["C5", 2],
@@ -186,10 +186,10 @@ function shape(d: number, frets: Array<number | "x">): TabCol {
 }
 
 const D_CHORDS: Array<Array<number | "x">> = [
-  ["x", "x", 0, 2, 3, 2],
+  ["x", "x", 0, 2, 3, 1],
   ["x", 3, 2, 0, 1, 0],
   [3, 2, 0, 0, 0, 3],
-  ["x", "x", 0, 2, 3, 2],
+  ["x", "x", 0, 2, 3, 1],
 ];
 
 function splitTune(cols: TabCol[]): TabSection[] {
@@ -203,8 +203,8 @@ function splitTune(cols: TabCol[]): TabSection[] {
     }
   }
   return [
-    { name: "First half", cols: cols.slice(0, split), accuracy: "partly-verified" },
-    { name: "Second half", cols: cols.slice(split), accuracy: "partly-verified" },
+    { name: "First half", cols: cols.slice(0, split), accuracy: "needs-review" },
+    { name: "Second half", cols: cols.slice(split), accuracy: "needs-review" },
   ];
 }
 
@@ -225,9 +225,9 @@ export const scarborough: SongTab = {
   votes: 0,
   source: "catalog",
   excerpt: false,
-  accuracy: "partly-verified",
+  accuracy: "needs-review",
   accuracyNote:
-    "Full traditional melody in D dorian, a matching chord part, and a separate capo-7 shape track. The capo-7 part is muted so it does not clash with the melody.",
+    "D dorian. The opening bar is long-short, bar 3 is dotted, and the tonic chord is D minor so it matches the F natural in the melody.",
   coverage: "Full 16-bar traditional tune, plus two guitar parts.",
   license: "CC BY 4.0",
   attribution: "Traditional melody. Chord parts written for fret². CC BY 4.0.",
@@ -241,7 +241,7 @@ export const scarborough: SongTab = {
       tuning: STD,
       capo: 0,
       tone: "acoustic",
-      accuracy: "partly-verified",
+      accuracy: "needs-review",
       accuracyNote: "Opening through the return to D. Plain 3/4 rhythm.",
       sections: splitTune(line(SCARBOROUGH)),
     },
@@ -252,11 +252,11 @@ export const scarborough: SongTab = {
       tuning: STD,
       capo: 0,
       tone: "acoustic",
-      accuracy: "partly-verified",
+      accuracy: "needs-review",
       accuracyNote: "One chord per bar in D, so it can play with the melody.",
       sections: [
-        { name: "First half", cols: Array.from({ length: 8 }, (_, i) => shape(12, D_CHORDS[i % D_CHORDS.length]!)) },
-        { name: "Second half", cols: Array.from({ length: 8 }, (_, i) => shape(12, D_CHORDS[i % D_CHORDS.length]!)) },
+        { name: "First half", accuracy: "needs-review", cols: Array.from({ length: 8 }, (_, i) => shape(12, D_CHORDS[i % D_CHORDS.length]!)) },
+        { name: "Second half", accuracy: "needs-review", cols: Array.from({ length: 8 }, (_, i) => shape(12, D_CHORDS[i % D_CHORDS.length]!)) },
       ],
     },
     {
@@ -267,11 +267,12 @@ export const scarborough: SongTab = {
       capo: 7,
       tone: "acoustic",
       muted: true,
-      accuracy: "partly-verified",
+      accuracy: "needs-review",
       accuracyNote:
         "Capo 7, Am-family shapes, as a separate guitar part. Solo this track to hear it. The recorded fingerpicking is not written.",
       sections: [0, 1].map((half) => ({
         name: half === 0 ? "First half" : "Second half",
+        accuracy: "needs-review",
         cols: Array.from({ length: 8 }, (_, i) =>
           shape(12, (["x02210", "x32010", "320003", "xx0232"][i % 4] ?? "x02210").split("").map((ch) => (ch === "x" ? "x" : Number(ch)))),
         ),
@@ -289,15 +290,15 @@ function pima(spec: Array<[number, number]>): TabCol[] {
 const HOUSE: Record<string, Array<[number, number]>> = {
   Am: [
     [1, 0],
-    [2, 2],
-    [3, 2],
+    [3, 0],
     [4, 1],
+    [5, 0],
   ],
   C: [
     [1, 3],
-    [2, 2],
     [3, 0],
     [4, 1],
+    [5, 0],
   ],
   D: [
     [2, 0],
@@ -350,7 +351,7 @@ export const risingSun: SongTab = {
   votes: 0,
   source: "catalog",
   excerpt: false,
-  accuracy: "partly-verified",
+  accuracy: "needs-review",
   accuracyNote:
     "Full verse cycle twice. Fingerstyle is p-i-m-a-m-i on Am x02210, C x32010, D xx0232, F xx3211, and E. The older block voicing, including the full F, is a muted alternate track.",
   coverage: "Two full verse cycles. The lyric repeats this harmony.",
@@ -366,11 +367,11 @@ export const risingSun: SongTab = {
       tuning: STD,
       capo: 0,
       tone: "acoustic",
-      accuracy: "partly-verified",
+      accuracy: "needs-review",
       accuracyNote: "p-i-m-a-m-i on the root-position shapes, verse cycle twice.",
       sections: [
-        { name: "Verse", cols: houseFinger() },
-        { name: "Verse again", cols: houseFinger() },
+        { name: "Verse", accuracy: "needs-review", cols: houseFinger() },
+        { name: "Verse again", accuracy: "needs-review", cols: houseFinger() },
       ],
     },
     {
@@ -381,11 +382,11 @@ export const risingSun: SongTab = {
       capo: 0,
       tone: "acoustic",
       muted: true,
-      accuracy: "partly-verified",
+      accuracy: "needs-review",
       accuracyNote: "The same changes as held 6-string shapes, including the full F barre. Solo this track to hear it alone.",
       sections: [
-        { name: "Verse", cols: HOUSE_CYCLE.map((name) => shape(12, HOUSE_BLOCK[name]!)) },
-        { name: "Verse again", cols: HOUSE_CYCLE.map((name) => shape(12, HOUSE_BLOCK[name]!)) },
+        { name: "Verse", accuracy: "needs-review", cols: HOUSE_CYCLE.map((name) => shape(12, HOUSE_BLOCK[name]!)) },
+        { name: "Verse again", accuracy: "needs-review", cols: HOUSE_CYCLE.map((name) => shape(12, HOUSE_BLOCK[name]!)) },
       ],
     },
   ],
