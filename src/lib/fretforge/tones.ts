@@ -1,4 +1,10 @@
+import { playbackKnobLabel } from "./playback-knobs.ts";
+
 export type PedalKnob = { id: string; label: string; value: number };
+
+function knob(id: string, value: number, ownLabel?: string): PedalKnob {
+  return { id, value, label: playbackKnobLabel(id) ?? ownLabel ?? id };
+}
 
 export type TonePatch = {
   id: string;
@@ -17,13 +23,13 @@ export const TONE_PATCHES: TonePatch[] = [
     amp: "JCM / plexi",
     chain: ["Tuner", "Overdrive", "Amp", "Delay", "Room"],
     knobs: [
-      { id: "gain", label: "Gain", value: 4 },
-      { id: "bass", label: "Bass", value: 5 },
-      { id: "mid", label: "Mid", value: 6 },
-      { id: "treble", label: "Treble", value: 6 },
-      { id: "drive", label: "OD", value: 3 },
-      { id: "delay", label: "Delay", value: 2 },
-      { id: "reverb", label: "Reverb", value: 3 },
+      knob("gain", 4),
+      knob("bass", 5),
+      knob("mid", 6),
+      knob("treble", 6),
+      knob("drive", 3, "OD"),
+      knob("delay", 2),
+      knob("reverb", 3),
     ],
   },
   {
@@ -33,13 +39,13 @@ export const TONE_PATCHES: TonePatch[] = [
     amp: "5150 / dual rec",
     chain: ["Noise gate", "OD into amp", "Amp", "Cab IR"],
     knobs: [
-      { id: "gain", label: "Gain", value: 8 },
-      { id: "bass", label: "Bass", value: 4 },
-      { id: "mid", label: "Mid", value: 3 },
-      { id: "treble", label: "Treble", value: 7 },
-      { id: "drive", label: "OD", value: 6 },
-      { id: "delay", label: "Delay", value: 1 },
-      { id: "reverb", label: "Reverb", value: 2 },
+      knob("gain", 8),
+      knob("bass", 4),
+      knob("mid", 3),
+      knob("treble", 7),
+      knob("drive", 6, "OD"),
+      knob("delay", 1),
+      knob("reverb", 2),
     ],
   },
   {
@@ -49,13 +55,13 @@ export const TONE_PATCHES: TonePatch[] = [
     amp: "Deluxe / AC30",
     chain: ["Compressor", "Light OD", "Amp", "Spring"],
     knobs: [
-      { id: "gain", label: "Gain", value: 3 },
-      { id: "bass", label: "Bass", value: 5 },
-      { id: "mid", label: "Mid", value: 5 },
-      { id: "treble", label: "Treble", value: 5 },
-      { id: "drive", label: "OD", value: 2 },
-      { id: "delay", label: "Delay", value: 2 },
-      { id: "reverb", label: "Reverb", value: 4 },
+      knob("gain", 3),
+      knob("bass", 5),
+      knob("mid", 5),
+      knob("treble", 5),
+      knob("drive", 2, "OD"),
+      knob("delay", 2),
+      knob("reverb", 4),
     ],
   },
   {
@@ -65,13 +71,13 @@ export const TONE_PATCHES: TonePatch[] = [
     amp: "Clean platform",
     chain: ["Fuzz", "EQ", "Amp", "Tape delay"],
     knobs: [
-      { id: "gain", label: "Fuzz", value: 7 },
-      { id: "bass", label: "Bass", value: 6 },
-      { id: "mid", label: "Mid", value: 4 },
-      { id: "treble", label: "Treble", value: 4 },
-      { id: "drive", label: "Level", value: 6 },
-      { id: "delay", label: "Delay", value: 4 },
-      { id: "reverb", label: "Reverb", value: 3 },
+      knob("gain", 7),
+      knob("bass", 6),
+      knob("mid", 4),
+      knob("treble", 4),
+      knob("drive", 6, "Level"),
+      knob("delay", 4),
+      knob("reverb", 3),
     ],
   },
   {
@@ -81,13 +87,13 @@ export const TONE_PATCHES: TonePatch[] = [
     amp: "Clean + headroom",
     chain: ["Compressor", "Amp", "Shimmer", "Long delay"],
     knobs: [
-      { id: "gain", label: "Gain", value: 2 },
-      { id: "bass", label: "Bass", value: 6 },
-      { id: "mid", label: "Mid", value: 4 },
-      { id: "treble", label: "Treble", value: 6 },
-      { id: "drive", label: "Comp", value: 5 },
-      { id: "delay", label: "Delay", value: 8 },
-      { id: "reverb", label: "Reverb", value: 8 },
+      knob("gain", 2),
+      knob("bass", 6),
+      knob("mid", 4),
+      knob("treble", 6),
+      knob("drive", 5, "Comp"),
+      knob("delay", 8),
+      knob("reverb", 8),
     ],
   },
   {
@@ -97,13 +103,13 @@ export const TONE_PATCHES: TonePatch[] = [
     amp: "Twin / JC-120",
     chain: ["Comp", "Wah optional", "Amp", "Light chorus"],
     knobs: [
-      { id: "gain", label: "Gain", value: 2 },
-      { id: "bass", label: "Bass", value: 4 },
-      { id: "mid", label: "Mid", value: 6 },
-      { id: "treble", label: "Treble", value: 7 },
-      { id: "drive", label: "Comp", value: 5 },
-      { id: "delay", label: "Delay", value: 1 },
-      { id: "reverb", label: "Reverb", value: 2 },
+      knob("gain", 2),
+      knob("bass", 4),
+      knob("mid", 6),
+      knob("treble", 7),
+      knob("drive", 5, "Comp"),
+      knob("delay", 1),
+      knob("reverb", 2),
     ],
   },
 ];
@@ -112,7 +118,12 @@ export function toneForSong(title: string, artist: string, genre: string) {
   const hay = `${title} ${artist} ${genre}`.toLowerCase();
   const pick = (id: string) => TONE_PATCHES.find((p) => p.id === id) ?? TONE_PATCHES[0]!;
   if (/sabbath|iommi|iron man|paranoid/.test(hay)) return pick("edge-crunch");
-  if (/classic rock|deep purple|led zeppelin|guns n|ac\/dc|aerosmith|rolling stones|smoke on the water/.test(hay)) return pick("edge-crunch");
+  if (
+    /classic rock|deep purple|led zeppelin|guns n|ac\/dc|aerosmith|rolling stones|smoke on the water/.test(
+      hay,
+    )
+  )
+    return pick("edge-crunch");
   if (/fuzz|hendrix|cream/.test(hay)) return pick("fuzz-face");
   if (/funk|prince/.test(hay)) return pick("funk-clean");
   if (/ambient|shoegaze/.test(hay)) return pick("ambient-wash");

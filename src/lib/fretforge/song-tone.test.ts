@@ -30,7 +30,8 @@ describe("song tones", () => {
     assert.equal(normalizeGuitarTone("lo-fi", "clean"), "clean");
     assert.equal(normalizeGuitarTone("lofi", "distorted"), "distorted");
     assert.equal(normalizeGuitarTone("acoustic", "clean"), "acoustic");
-    assert.equal(PLAYBACK_KNOBS.some((knob) => knob.id === "loFi"), false);
+    const ids = PLAYBACK_KNOBS.map((knob) => knob.id as string);
+    assert.equal(ids.includes("loFi"), false);
     assert.equal(PLAYBACK_KNOBS.find((knob) => knob.id === "reverb")?.label, "Reverb");
   });
 

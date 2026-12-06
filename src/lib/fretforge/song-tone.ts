@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CHECKED } from "./excerpts.ts";
+import { PLAYBACK_KNOBS } from "./playback-knobs.ts";
 import { TONE_BATCH_A_NDJSON } from "./tone-batch-a.ts";
 import { TONE_BATCH_B_NDJSON } from "./tone-batch-b.ts";
 import { TONE_BATCH_C_NDJSON } from "./tone-batch-c.ts";
@@ -484,12 +485,4 @@ export function mergePatch(base: PlaybackPatch, edit: Partial<PlaybackPatch> | n
   return edit ? { ...base, ...edit } : base;
 }
 
-export const PLAYBACK_KNOBS: Array<{ id: keyof PlaybackPatch; label: string }> = [
-  { id: "gain", label: "Gain" },
-  { id: "bass", label: "Bass" },
-  { id: "mid", label: "Mid" },
-  { id: "treble", label: "Treble" },
-  { id: "chorus", label: "Chorus" },
-  { id: "delay", label: "Delay" },
-  { id: "reverb", label: "Reverb" },
-];
+export { PLAYBACK_KNOBS };

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { ToneChoice } from "@/lib/fretforge/song-tone";
+import { TONE_CHOICES } from "@/lib/fretforge/tone-choices";
 import { ACCURACY_LABEL, type SongTab } from "@/lib/fretforge/types";
 import { displayTrackName } from "@/lib/fretforge/tracks";
 
@@ -25,13 +26,6 @@ export type PlayerView = "tab" | "staff";
 const VIEWS: { id: PlayerView; label: string }[] = [
   { id: "tab", label: "Tab" },
   { id: "staff", label: "Tab + staff" },
-];
-
-const TONES: { id: ToneChoice; label: string; short: string }[] = [
-  { id: "original", label: "Original", short: "Orig" },
-  { id: "acoustic", label: "Acoustic", short: "Ac" },
-  { id: "clean", label: "Clean", short: "Cl" },
-  { id: "distorted", label: "Distorted", short: "Distorted" },
 ];
 
 const SPEEDS = [75, 100, 125, 150];
@@ -209,8 +203,8 @@ export function PlayerRow({
           </div>
           <div className="flex flex-col items-center gap-1">
             <Header>Tone</Header>
-            <div role="group" aria-label="Tone" className="grid h-16 grid-cols-2 overflow-hidden rounded-lg border border-border">
-              {TONES.filter((item) => hasResearch || item.id !== "original").map((item) => (
+            <div role="group" aria-label="Tone" className="grid min-h-16 grid-cols-2 rounded-lg border border-border">
+              {TONE_CHOICES.filter((item) => hasResearch || item.id !== "original").map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -219,11 +213,11 @@ export function PlayerRow({
                   onClick={() => onTone(item.id)}
                   className={
                     tone === item.id
-                      ? "flex items-center justify-center bg-amber px-1.5 text-xs text-bg"
-                      : "flex items-center justify-center px-1.5 text-xs text-muted"
+                      ? "flex h-8 min-w-[5.5rem] items-center justify-center bg-amber px-1.5 text-center text-[11px] leading-tight whitespace-normal text-bg"
+                      : "flex h-8 min-w-[5.5rem] items-center justify-center px-1.5 text-center text-[11px] leading-tight whitespace-normal text-muted"
                   }
                 >
-                  {item.short}
+                  {item.label}
                 </button>
               ))}
             </div>
