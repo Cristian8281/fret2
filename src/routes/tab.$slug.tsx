@@ -11,7 +11,6 @@ import { findTab, findUserSong, loadFavorites, pushRecent, saveUserTab, toggleFa
 import { formatTuning, TECH_LEGEND } from "@/lib/fretforge/music";
 import { getVersion, voteVersion, versionsFor, type TabVersion } from "@/lib/fretforge/community";
 import { useAccount } from "@/components/fretforge/need-account";
-import { toneForSong } from "@/lib/fretforge/tones";
 import {
   PLAYBACK_KNOBS,
   mergePatch,
@@ -21,9 +20,7 @@ import {
   type PlaybackPatch,
   type ToneChoice,
 } from "@/lib/fretforge/song-tone";
-import { ACCURACY_LABEL, type GuitarTone, type SongTab } from "@/lib/fretforge/types";
-import { ScoutFlags } from "@/components/fretforge/song-directory";
-import { useSongDirectory } from "@/lib/fretforge/use-song-directory";
+import type { GuitarTone, SongTab } from "@/lib/fretforge/types";
 import { trackCapo, trackTone, trackTuning } from "@/lib/fretforge/tracks";
 import { withPreviewPrefix } from "@/lib/preview-path-prefix";
 
@@ -321,12 +318,7 @@ function TabPage() {
             <p className="text-xs text-amber">{tab.genre}</p>
             <h1 className="mt-1 font-display text-4xl md:text-5xl">{tab.title}</h1>
             <p className="text-muted">{tab.artist}</p>
-            <p className="mt-1 text-xs text-subtle">
-              {tab.accuracy ? ACCURACY_LABEL[tab.accuracy] : "Needs review"}
-              {tab.excerpt ? " · Excerpt" : ""}
-              {tab.coverage ? ` · ${tab.coverage}` : ""}
-            </p>
-            {tab.accuracyNote ? <p className="mt-2 max-w-xl text-xs text-subtle">{tab.accuracyNote}</p> : null}
+            {tab.excerpt ? <p className="mt-1 text-xs text-subtle">Excerpt</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -355,18 +347,7 @@ function TabPage() {
           <Meta label="Source" value={tab.source} />
         </dl>
 
-        <ToneStrip
-          title={tab.title}
-          artist={tab.artist}
-          genre={tab.genre}
-          sectionName={sectionName}
-          research={research}
-          patch={activePatch}
-          mode={toneMode}
-          onKnob={editKnob}
-        />
-
-        <SongExtras title={tab.title} artist={tab.artist} />
+        <ToneStrip patch={activePatch} onKnob={editKnob} />
 
         {wiki.length ? <section className="mt-4 max-w-xl rounded-sm border border-border bg-bg text-xs">
           <div className="flex items-center justify-between border-b border-border px-3 py-1.5">
@@ -505,33 +486,13 @@ function TabPage() {
   );
 }
 
-function SongExtras({ title, artist }: { title: string; artist: string }) {
-  const { findings } = useSongDirectory(title, artist);
-  return <ScoutFlags findings={findings} />;
-}
-
 function ToneStrip({
-  title,
-  artist,
-  genre,
-  sectionName,
-  research,
   patch,
-  mode,
   onKnob,
 }: {
-  title: string;
-  artist: string;
-  genre: string;
-  sectionName: string;
-  research: ReturnType<typeof songToneFor>;
   patch: PlaybackPatch;
-  mode: ToneChoice;
   onKnob: (id: keyof PlaybackPatch, value: number) => void;
 }) {
-  const guess = toneForSong(title, artist, genre);
-  const rig = research?.rig;
-  const chain = rig?.chain.filter((item) => item.on).map((item) => item.name) ?? guess.chain;
   return (
     <section className="mt-4 rounded-sm border border-border px-3 py-3" data-testid="tone-strip">
       <div className="flex items-baseline justify-between gap-3">
@@ -540,41 +501,6 @@ function ToneStrip({
           Board
         </Link>
       </div>
-      {mode === "original" && research ? (
-        <>
-          <p className="mt-1 text-sm text-fg">
-            {sectionName || "Song"}
-            <span className="text-subtle"> · {Math.round(research.confidence * 100)}% · {ACCURACY_LABEL[research.status === "contested" ? "needs-review" : research.status]}</span>
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            {[rig?.guitar, rig?.amp].filter(Boolean).join(" · ") || "Researched rig"}
-          </p>
-          <p className="mt-1 text-[11px] text-subtle">{chain.join(" → ")}</p>
-          {research.sources.length ? (
-            <ul className="mt-2 grid gap-1">
-              {research.sources.map((source) => (
-                <li key={source.url} className="text-[11px]">
-                  <a href={source.url} className="text-amber" target="_blank" rel="noreferrer">
-                    {source.title}
-                  </a>
-                  {source.note ? <span className="text-subtle"> · {source.note}</span> : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {research.disagreements ? <p className="mt-2 text-[11px] text-subtle">{research.disagreements}</p> : null}
-        </>
-      ) : (
-        <>
-          <p className="mt-1 text-sm text-fg">
-            {mode === "original" ? guess.name : mode === "distorted" ? "Distorted override" : mode === "clean" ? "Clean override" : "Acoustic override"}
-            {mode === "original" ? <span className="text-subtle"> · {guess.amp}</span> : null}
-          </p>
-          <p className="mt-1 text-[11px] text-subtle">
-            {mode === "original" ? "Genre guess. No researched tone for this song yet." : "User override. The song tone is paused."}
-          </p>
-        </>
-      )}
       <p className="mt-3 text-[11px] text-subtle">Playback starting point. Not the artist's knobs.</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {PLAYBACK_KNOBS.map((knob) => {

@@ -1,0 +1,1 @@
+var e=[{id:`gain`,label:`Gain`},{id:`bass`,label:`Bass`},{id:`mid`,label:`Mid`},{id:`treble`,label:`Treble`},{id:`chorus`,label:`Chorus`},{id:`delay`,label:`Delay`},{id:`reverb`,label:`Reverb`}],t=new Map(e.map(e=>[e.id,e.label]));function n(e){return t.get(e)}export{n,e as t};

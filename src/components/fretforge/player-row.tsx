@@ -18,7 +18,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import type { ToneChoice } from "@/lib/fretforge/song-tone";
 import { TONE_CHOICES } from "@/lib/fretforge/tone-choices";
-import { ACCURACY_LABEL, type SongTab } from "@/lib/fretforge/types";
+import type { SongTab } from "@/lib/fretforge/types";
 import { displayTrackName } from "@/lib/fretforge/tracks";
 
 export type PlayerView = "tab" | "staff";
@@ -314,8 +314,6 @@ export function PlayerRow({
       ) : null}
       {drawer === "notes" ? (
         <DrawerBox title="Notes">
-          <p className="text-sm">{song.accuracy ? ACCURACY_LABEL[song.accuracy] : "Needs review"}</p>
-          {song.coverage ? <p className="mt-1 text-xs text-muted">{song.coverage}</p> : null}
           {song.comments.length ? (
             <ul className="mt-2 grid gap-2">
               {song.comments.map((comment, index) => (
@@ -470,13 +468,9 @@ function DrawerBox({ title, children }: { title: string; children: ReactNode }) 
 
 function noteBadge(song: SongTab): string {
   const dated = [...song.comments].reverse().find((comment) => /^\d{4}-\d{2}-\d{2}$/.test(comment.at));
-  if (dated) {
-    const [year, month, day] = dated.at.split("-");
-    return `${month}/${day}/${year!.slice(2)}`;
-  }
-  if (song.accuracy === "verified") return "OK";
-  if (song.accuracy === "partly-verified") return "Part";
-  return "Review";
+  if (!dated) return "";
+  const [year, month, day] = dated.at.split("-");
+  return `${month}/${day}/${year!.slice(2)}`;
 }
 
 type FretDebug = typeof globalThis & {
