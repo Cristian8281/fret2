@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ScoutFlags, TabLinkList } from "@/components/fretforge/song-directory";
+import { TabLinkList } from "@/components/fretforge/song-directory";
 import { useSongDirectory } from "@/lib/fretforge/use-song-directory";
 import { LISTEN_PLACES, sourceLinks } from "@/lib/fretforge/sources";
 
@@ -47,7 +47,6 @@ export function MissingChart({
         <p className="mt-1 text-xs text-subtle">Links only. No tab body is stored.</p>
         <TabLinkList links={directory.links} />
       </div>
-      <ScoutFlags findings={directory.findings} />
     </div>
   );
 }
