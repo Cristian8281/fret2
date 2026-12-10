@@ -34,6 +34,35 @@ export function eighths(spec: string, fallbackString = 0): TabCol[] {
   return grid(parts.map((token) => (token.includes("*") ? token : `${token}*2`)).join(" "), fallbackString);
 }
 
+/** Each token is a quarter note. Four tokens fill one 4/4 bar. Eighths of those same four tokens are only half a bar. */
+export function quarters(spec: string, fallbackString = 0): TabCol[] {
+  const parts = spec.split(/\s+/).filter((token) => token && token !== "|");
+  return grid(parts.map((token) => (token.includes("*") ? token : `${token}*4`)).join(" "), fallbackString);
+}
+
+export function sixteenthsOf(cols: TabCol[]): number {
+  return cols.reduce((sum, col) => sum + col.d, 0);
+}
+
+/** One shape ringing for `bars` bars. 4/4 is 16 sixteenths; 6/8 is 12. */
+export function holdBars(shape: string, bars: number, sixteenthsPerBar = 16): TabCol[] {
+  return grid(`${shape}*${bars * sixteenthsPerBar}`);
+}
+
+/** Split one bar across the shapes so the durations add up to a whole bar. */
+export function fitBar(shapes: string[], sixteenthsPerBar = 16): TabCol[] {
+  if (!shapes.length) return [];
+  const base = Math.floor(sixteenthsPerBar / shapes.length);
+  let extra = sixteenthsPerBar - base * shapes.length;
+  const cols: TabCol[] = [];
+  for (const shape of shapes) {
+    const d = base + (extra > 0 ? 1 : 0);
+    if (extra > 0) extra -= 1;
+    cols.push(...grid(`${shape}*${d}`));
+  }
+  return cols;
+}
+
 export function times(cols: TabCol[], count: number): TabCol[] {
   const out: TabCol[] = [];
   for (let i = 0; i < count; i++) out.push(...cols.map((col) => ({ d: col.d, n: col.n.map((note) => ({ ...note, t: note.t ? [...note.t] : undefined })) })));

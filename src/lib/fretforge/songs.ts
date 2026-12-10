@@ -1,5 +1,5 @@
 import { everlongCoverage, everlongAccuracyNote, everlongTracks } from "./approved/everlong.ts";
-import { eighths, grid, guitar, makeSong, section, times } from "./chart.ts";
+import { eighths, fitBar, grid, guitar, holdBars, makeSong, section, times } from "./chart.ts";
 import { HALF, RECORDINGS } from "./recordings.ts";
 import type { SongTab, TabCol } from "./types";
 
@@ -12,12 +12,28 @@ const snaSlide = grid("3:4su 3:4 3:7 3:7 3:4 3:2 2:2 2:2 2:0 2:0 1:3 1:3 1:2 1:2
 
 const smoke = eighths("2:0+3:0 2:3+3:3 2:5+3:5 . 2:0+3:0 2:3+3:3 2:6+3:6 2:5+3:5 2:0+3:0 2:3+3:3 2:5+3:5 . 2:3+3:3 2:0+3:0 . .");
 const smokeVerse = eighths("0:3+1:5+2:5 0:3+1:5+2:5 0:1+1:3+2:3 0:1+1:3+2:3 0:3+1:5+2:5 0:1+1:3+2:3 0:3+1:5+2:5 0:1+1:3+2:3");
-const smokeChorus = eighths("0:8+1:10 0:8+1:10 0:4+1:6 0:4+1:6 0:3+1:5 0:3+1:5 0:8+1:10 0:3+1:5");
+const smokeC = "1:3+2:5+3:5";
+const smokeAb = "0:4+1:6+2:6";
+const smokeG = "0:3+1:5+2:5";
+const smokeChorus = [
+  ...holdBars(smokeC, 1),
+  ...holdBars(smokeAb, 1),
+  ...holdBars(smokeG, 1),
+  ...holdBars(smokeG, 1),
+  ...holdBars(smokeC, 1),
+  ...holdBars(smokeAb, 1),
+];
 const smokeLead = eighths("3:0 3:3 3:5 3:7 3:5 3:3 3:0 3:3 4:3 4:1 3:0 3:3 3:5 3:3 3:0 .");
 
-const caa = eighths("0:0 0:0 0:1 0:2 0:2 0:1 0:0 .");
-const caaChorus = eighths("0:0+1:2 0:0+1:2 0:3+1:5 0:3+1:5 0:5+1:7 0:5+1:7 0:3+1:5 0:0+1:2");
-const caaHigh = eighths("3:0 3:0 3:2 3:4 3:4 3:2 3:0 .");
+const caa = [
+  ...eighths("0:0 0:0 0:1 0:2 1:0 0:2 1:0 0:2"),
+  ...eighths("0:2 0:1 0:0 1:2 0:0 0:0 1:2 0:0"),
+];
+const caaChorus = [...holdBars("1:2+2:4+3:4", 1), ...holdBars("1:5+2:7+3:7", 1)];
+const caaHigh = [
+  ...eighths("3:0 3:0 3:2 3:4 4:0 3:4 4:0 3:4"),
+  ...eighths("3:4 3:2 3:0 4:2 3:0 3:0 4:2 3:0"),
+];
 
 const sand = grid("0:0pm 0:0pm . . 0:6pm 0:6pm 0:5pm 0:5pm 0:0pm 0:0pm 0:3pm 0:2pm 0:0pm . . .");
 const sandChorus = [
@@ -27,11 +43,30 @@ const sandChorus = [
   ...grid("0:0+1:2*16"),
 ];
 const sandClean = eighths("1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5 1:7+2:5");
+const sandVerseCell = eighths("0:0+1:2 0:0pm 0:0pm 0:0pm 0:0pm 0:0pm 0:0pm 0:1+1:3");
+const sandTurn = eighths("0:3+1:5 0:3+1:5 0:3+1:5 0:3+1:5 0:2+1:4 0:2+1:4 0:2+1:4 0:2+1:4");
+const sandVerseLine = [...sandVerseCell, ...sandVerseCell, ...sand, ...sandTurn];
 
 const sweetCell = (fret: number, stringIndex: number) =>
   grid(`${stringIndex}:${fret} 4:15 3:14 3:12 5:15 3:14 5:14 3:14`);
 const sweetIntro = [...times(sweetCell(12, 2), 4), ...times(sweetCell(14, 2), 4), ...times(sweetCell(12, 3), 4)];
-const sweetChords = eighths("2:0+3:2+4:3+5:2 1:3+2:2+3:0+4:1+5:0 0:3+1:2+2:0+3:0+4:0+5:3 2:0+3:2+4:3+5:2");
+const sweetD = "2:0+3:2+4:3+5:2";
+const sweetC = "1:3+2:2+3:0+4:1+5:0";
+const sweetG = "0:3+1:2+2:0+3:0+4:0+5:3";
+const sweetA = "1:0+2:2+3:2+4:2+5:0";
+const sweetEm = "0:0+1:2+2:2";
+const sweetB7 = "1:2+2:1+3:2+4:0+5:2";
+const sweetAm = "1:0+2:2+3:2+4:1+5:0";
+const sweetPair = (shape: string) => holdBars(shape, 2);
+const sweetVerseCycle = [...sweetPair(sweetD), ...sweetPair(sweetC), ...sweetPair(sweetG), ...sweetPair(sweetD)];
+const sweetChorusCycle = [...holdBars(sweetA, 1), ...holdBars(sweetC, 1), ...sweetPair(sweetD)];
+const sweetSoloPart1 = [...holdBars(sweetEm, 1), ...holdBars(sweetC, 1), ...holdBars(sweetB7, 1), ...holdBars(sweetAm, 1)];
+const sweetSoloPart2 = [
+  ...holdBars(sweetEm, 1),
+  ...holdBars("0:3+1:5", 1),
+  ...holdBars("0:5+1:7", 1),
+  ...fitBar(["0:8+1:10", "0:10+1:12"]),
+];
 const sweetLead = eighths("3:14 3:12 3:11 3:14 3:12 3:11 3:14 2:12");
 
 const wallHit = "x.x..x.x.x..x.x.";
@@ -57,9 +92,22 @@ const wallC = "1:3+2:2+3:0+4:3+5:3";
 const wallVerse = [...wallHalf(wallEm), ...wallHalf(wallG), ...wallHalf(wallD), ...wallHalf(wallA)];
 const wallChorus = [...wallHalf(wallC), ...wallHalf(wallEm), ...wallHalf(wallG), ...wallHalf(wallEm)];
 const wallPre = [...wallHalf(wallC), ...wallHalf(wallD), ...wall(wallEm)];
+const wallGF = "0:2+1:2+2:0+3:0+4:3+5:3";
+const wallWalk = [...wallHalf(wallC), ...wallHalf(wallD), ...wallHalf(wallG), ...wallHalf(wallGF), ...wall(wallEm)];
+const wallChorusStop = [
+  ...times(wallChorus, 3),
+  ...wallHalf(wallC),
+  ...wallHalf(wallEm),
+  ...wallHalf(wallG),
+  ...grid(`${wallEm}*8`),
+];
 
-const iron = grid("0:7+1:9*8 0:10+1:12*2 0:10+1:12*2 0:12+1:14*2 0:12+1:14*2 0:15+1:17*4 0:14+1:16*2 0:15+1:17*2 0:14+1:16*2 0:10+1:12*2 0:12+1:14*4");
-const ironVerse = eighths("0:7+1:9 0:7+1:9 0:10+1:12 0:12+1:14 0:10+1:12 0:7+1:9 0:5+1:7 0:7+1:9");
+const ironBar1 = grid("0:7+1:9*8 0:10+1:12*2 0:10+1:12*2 0:12+1:14*2 0:12+1:14*2");
+const ironBar2 = eighths("0:15+1:17 0:14+1:16 0:15+1:17 0:14+1:16 0:15+1:17 0:10+1:12 0:10+1:12 0:12+1:14");
+const iron = [...ironBar1, ...ironBar2];
+const ironVerse = eighths("0:7 0:7 1:5 1:7 1:5 0:7 0:5 0:7");
+const ironIntro = [...grid(".*32"), ...holdBars("0:0+2:2", 6)];
+const ironInterlude = eighths("0:7 0:7 0:7 0:7 0:5 0:3 0:5 0:7");
 
 const stair = eighths("2:7 3:5 4:5 5:5 2:6+5:7 4:5 3:5 5:7");
 const stairNext = eighths("2:5+5:8 2:4+5:2 4:3 2:3 3:2 4:1 5:0 4:1");
@@ -94,6 +142,16 @@ const hotelCycle = [
   ...hotel("1:2+2:1+3:2+4:0+5:2"),
 ];
 const hotelSolo = eighths("5:7 4:7 5:10 4:10 5:9 4:9 5:7 4:7");
+const hotelChorus = [
+  ...hotel("1:3+2:2+3:0+4:1+5:0"),
+  ...hotel("0:3+1:2+2:0+5:3"),
+  ...hotel("1:2+2:1+3:2+4:0+5:2"),
+  ...hotel("0:0+1:2+2:2"),
+  ...hotel("1:3+2:2+3:0+4:1+5:0"),
+  ...hotel("0:3+1:2+2:0+5:3"),
+  ...hotel("1:0+2:2+3:2+4:1+5:0"),
+  ...hotel("1:2+2:1+3:2+4:0+5:2"),
+];
 const bird = eighths("0:3+4:0 3:0 1:0+4:1 3:0 1:2+4:3 3:0 1:10+4:12 3:0");
 const birdB = eighths("1:8+4:10 3:0 1:7+4:8 3:0 1:5+4:6 3:0 1:3+4:5 3:0");
 
@@ -196,7 +254,7 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", times(smoke, 4), "needs-review"),
           section("Verse", times(smokeVerse, 8), "needs-review"),
-          section("Chorus", times(smokeChorus, 8), "needs-review"),
+          section("Chorus", smokeChorus, "needs-review"),
           section("Solo", times(smoke, 8), "needs-review"),
           section("Outro", times(smoke, 4), "needs-review"),
         ],
@@ -208,7 +266,7 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", times(smoke, 4), "needs-review"),
           section("Verse", times(smokeVerse, 8), "needs-review"),
-          section("Chorus", times(smokeChorus, 8), "needs-review"),
+          section("Chorus", smokeChorus, "needs-review"),
           section("Solo", times(smokeLead, 8), "needs-review"),
           section("Outro", times(smoke, 4), "needs-review"),
         ],
@@ -236,11 +294,11 @@ export const ROCK: SongTab[] = [
         tone: "clean",
         tuning: HALF,
         sections: [
-          section("Intro", times(caa, 8), "needs-review"),
-          section("Verse", times(caa, 8), "needs-review"),
-          section("Chorus", times(caaChorus, 8), "needs-review"),
-          section("Bridge", times(caa, 4), "needs-review"),
-          section("Outro", times(caa, 8), "needs-review"),
+          section("Intro", times(caa, 4), "needs-review"),
+          section("Verse", times(caa, 4), "needs-review"),
+          section("Chorus", times(caaChorus, 4), "needs-review"),
+          section("Bridge", times(caa, 2), "needs-review"),
+          section("Outro", times(caa, 4), "needs-review"),
         ],
       }),
       guitar({
@@ -249,11 +307,11 @@ export const ROCK: SongTab[] = [
         tone: "clean",
         tuning: HALF,
         sections: [
-          section("Intro", times(caa, 8), "needs-review"),
-          section("Verse", times(caaHigh, 8), "needs-review"),
-          section("Chorus", times(caaHigh, 8), "needs-review"),
-          section("Bridge", times(caaHigh, 4), "needs-review"),
-          section("Outro", times(caa, 8), "needs-review"),
+          section("Intro", times(caaHigh, 4), "needs-review"),
+          section("Verse", times(caaHigh, 4), "needs-review"),
+          section("Chorus", times(caaChorus, 4), "needs-review"),
+          section("Bridge", times(caaHigh, 2), "needs-review"),
+          section("Outro", times(caaHigh, 4), "needs-review"),
         ],
       }),
     ],
@@ -280,7 +338,7 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Clean intro", [...times(grid("1:7+2:5*16"), 6), ...times(sand, 2)], "needs-review"),
           section("Main riff", times(sand, 8), "needs-review"),
-          section("Verse", times(eighths("0:0+1:2 0:0pm 0:0pm 0:0pm 0:0pm 0:0pm 0:0pm 0:1+1:3"), 16), "needs-review"),
+          section("Verse", times(sandVerseLine, 4), "needs-review"),
           section("Chorus", times(sandChorus, 4), "needs-review"),
           section("Solo", times(sand, 16), "needs-review"),
           section("Outro", times(sand, 8), "needs-review"),
@@ -324,9 +382,9 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", times(sweetIntro, 2), "needs-review"),
           section("Verse", times(sweetIntro, 4), "needs-review"),
-          section("Chorus", times(sweetCell(12, 2), 16), "needs-review"),
+          section("Chorus", [...holdBars(sweetA, 1), ...holdBars(sweetC, 1), ...times(sweetCell(12, 2), 4), ...holdBars(sweetA, 1), ...holdBars(sweetC, 1), ...times(sweetCell(12, 2), 4)], "needs-review"),
           section("Solo", times(sweetLead, 16), "needs-review"),
-          section("Outro", times(sweetIntro, 2), "needs-review"),
+          section("Outro", [...times(sweetSoloPart2, 2), ...holdBars(sweetEm, 1)], "needs-review"),
         ],
       }),
       guitar({
@@ -335,11 +393,11 @@ export const ROCK: SongTab[] = [
         tone: "distorted",
         tuning: HALF,
         sections: [
-          section("Intro", times(sweetChords, 24), "needs-review"),
-          section("Verse", times(sweetChords, 48), "needs-review"),
-          section("Chorus", times(sweetChords, 16), "needs-review"),
-          section("Solo", times(sweetChords, 32), "needs-review"),
-          section("Outro", times(sweetChords, 24), "needs-review"),
+          section("Intro", sweetVerseCycle, "needs-review"),
+          section("Verse", times(sweetVerseCycle, 3), "needs-review"),
+          section("Chorus", times(sweetChorusCycle, 2), "needs-review"),
+          section("Solo", [...times(sweetSoloPart1, 4), ...holdBars(sweetAm, 1), ...times(sweetSoloPart2, 4)], "needs-review"),
+          section("Outro", times(sweetSoloPart2, 6), "needs-review"),
         ],
       }),
     ],
@@ -366,9 +424,10 @@ export const ROCK: SongTab[] = [
         capo: 2,
         sections: [
           section("Verse", times(wallVerse, 8), "needs-review"),
-          section("Pre-chorus", times(wallPre, 2), "needs-review"),
-          section("Chorus", times(wallChorus, 8), "needs-review"),
-          section("Outro", times(wallChorus, 8), "needs-review"),
+          section("Pre-chorus", [...times(wallPre, 2), ...wallWalk], "needs-review"),
+          section("Chorus", wallChorusStop, "needs-review"),
+          section("Chorus 2", times(wallChorus, 4), "needs-review"),
+          section("Outro", times(wallChorus, 4), "needs-review"),
         ],
       }),
     ],
@@ -392,8 +451,10 @@ export const ROCK: SongTab[] = [
         name: "Rhythm Guitar",
         tone: "distorted",
         sections: [
+          section("Intro", ironIntro, "needs-review"),
           section("Main riff", times(iron, 4), "needs-review"),
           section("Verse", times(ironVerse, 8), "needs-review"),
+          section("Interlude", times(ironInterlude, 2), "needs-review"),
           section("Chorus", grid("0:0+1:2*8 0:5+1:7*4 0:7*1 0:5*1 0:3*1 0:5*1"), "needs-review"),
           section("Solo", times(ironVerse, 8), "needs-review"),
           section("Outro", times(iron, 4), "needs-review"),
@@ -515,9 +576,9 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", times(hotelCycle, 2), "needs-review"),
           section("Verse", times(hotelCycle, 2), "needs-review"),
-          section("Chorus", hotelCycle, "needs-review"),
+          section("Chorus", hotelChorus, "needs-review"),
           section("Verse 2", times(hotelCycle, 2), "needs-review"),
-          section("Chorus 2", hotelCycle, "needs-review"),
+          section("Chorus 2", hotelChorus, "needs-review"),
           section("Verse 3", times(hotelCycle, 2), "needs-review"),
           section("Solo", times(hotelCycle, 5), "needs-review"),
         ],

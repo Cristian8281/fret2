@@ -35,4 +35,8 @@ export const RECORDINGS: Record<string, Recording> = {
   greensleeves: { bpm: 72, tuning: STD, capo: 0, key: "E minor", timeSig: [6, 8], minBars: 16, scale: [...minor(4), 1] },
   "scarborough-fair": { bpm: 84, tuning: STD, capo: 0, key: "D dorian", timeSig: [3, 4], minBars: 16, scale: [...dorian(2), 1] },
   "house-of-the-rising-sun": { bpm: 80, tuning: STD, capo: 0, key: "A minor", timeSig: [6, 8], minBars: 16, scale: minor(9) },
+  "sunshine-of-your-love": { bpm: 116, tuning: STD, capo: 0, key: "D mixolydian", timeSig: [4, 4], minBars: 64, scale: [2, 4, 5, 6, 7, 8, 9, 11, 0] },
+  "free-fallin": { bpm: 84, tuning: STD, capo: 3, key: "F major", timeSig: [4, 4], minBars: 64, scale: major(5) },
+  "back-in-black": { bpm: 93, tuning: STD, capo: 0, key: "E mixolydian", timeSig: [4, 4], minBars: 80, scale: [4, 6, 7, 8, 9, 11, 1, 2] },
+  "horse-with-no-name": { bpm: 126, tuning: STD, capo: 0, key: "E dorian", timeSig: [4, 4], minBars: 96, scale: dorian(4) },
 };
