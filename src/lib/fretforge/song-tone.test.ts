@@ -33,6 +33,9 @@ describe("song tones", () => {
     const ids = PLAYBACK_KNOBS.map((knob) => knob.id as string);
     assert.equal(ids.includes("loFi"), false);
     assert.equal(PLAYBACK_KNOBS.find((knob) => knob.id === "reverb")?.label, "Reverb");
+    assert.equal(songToneFor("greensleeves", "melody", "Strain A")?.part_id, "melody");
+    assert.equal(songToneFor("house-of-the-rising-sun", "finger", "Verse")?.part_id, "finger");
+    assert.equal(songToneFor("greensleeves", "acoustic", "Strain A"), undefined);
   });
 
   const dry = renderPluck({ freq: 110, sampleRate: 8000, seconds: 0.6, tone: "clean", palm: false, velocity: 1, seed: 4, dry: true });

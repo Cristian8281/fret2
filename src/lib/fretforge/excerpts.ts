@@ -1,10 +1,11 @@
 import { applyApprovedCharts } from "./approved/index.ts";
 import type { SongTab } from "./types";
 import { greensleeves, risingSun, scarborough } from "./traditional.ts";
+import { STRUCTURE } from "./structure-songs.ts";
 import { ROCK } from "./songs.ts";
 
 /** Approved scout packages replace the matching songs.ts chart before anything plays. */
-export const CHECKED: SongTab[] = applyApprovedCharts([...ROCK, greensleeves, scarborough, risingSun]);
+export const CHECKED: SongTab[] = applyApprovedCharts([...ROCK, ...STRUCTURE, greensleeves, scarborough, risingSun]);
 
 function norm(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

@@ -4,6 +4,7 @@ import { PLAYBACK_KNOBS } from "./playback-knobs.ts";
 import { TONE_BATCH_A_NDJSON } from "./tone-batch-a.ts";
 import { TONE_BATCH_B_NDJSON } from "./tone-batch-b.ts";
 import { TONE_BATCH_C_NDJSON } from "./tone-batch-c.ts";
+import { TONE_BATCH_D_NDJSON } from "./tone-batch-d.ts";
 import type { GuitarTone } from "./types";
 
 export type ToneConfidence = number;
@@ -456,8 +457,9 @@ const catalogParts = new Map(CHECKED.map((song) => [song.slug, new Set(song.trac
 export const TONE_BATCH_A = ingestSongToneNdjson(TONE_BATCH_A_NDJSON, catalogSlugs);
 export const TONE_BATCH_B = ingestSongToneNdjson(TONE_BATCH_B_NDJSON, catalogSlugs);
 export const TONE_BATCH_C = ingestSongToneNdjson(TONE_BATCH_C_NDJSON, catalogSlugs, catalogParts);
+export const TONE_BATCH_D = ingestSongToneNdjson(TONE_BATCH_D_NDJSON, catalogSlugs, catalogParts);
 
-const mergedTones = mergeSongTones(BUILT_IN_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted, ...TONE_BATCH_C.accepted]);
+const mergedTones = mergeSongTones(BUILT_IN_TONES, [...TONE_BATCH_A.accepted, ...TONE_BATCH_B.accepted, ...TONE_BATCH_C.accepted, ...TONE_BATCH_D.accepted]);
 const stairwayOutro = mergedTones.rows.some((row) => toneRowKey(row) === toneRowKey(STAIRWAY_OUTRO));
 
 export const SONG_TONES: SongTone[] = stairwayOutro ? mergedTones.rows : [...mergedTones.rows, STAIRWAY_OUTRO];
