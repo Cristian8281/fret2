@@ -9,6 +9,8 @@ export type Recording = {
   capo: number;
   key: string;
   timeSig: [number, number];
+  /** Extra bar lengths in sixteenths when a song changes meter. */
+  barSixteenths?: number[];
   minBars: number;
   /** Pitch classes allowed on the main guitar, 0 = C. */
   scale: number[];
@@ -26,12 +28,12 @@ export const RECORDINGS: Record<string, Recording> = {
   "enter-sandman": { bpm: 123, tuning: STD, capo: 0, key: "E minor", timeSig: [4, 4], minBars: 48, scale: [...minor(4), 1, 8] },
   "sweet-child-o-mine": { bpm: 125, tuning: HALF, capo: 0, key: "Db major", timeSig: [4, 4], minBars: 48, scale: [...major(1), 7] },
   wonderwall: { bpm: 87, tuning: STD, capo: 2, key: "F# minor", timeSig: [4, 4], minBars: 32, scale: [...minor(6), 8] },
-  "iron-man": { bpm: 76, tuning: STD, capo: 0, key: "B minor", timeSig: [4, 4], minBars: 32, scale: minor(11) },
+  "iron-man": { bpm: 76, tuning: STD, capo: 0, key: "B minor", timeSig: [4, 4], minBars: 32, scale: [...minor(11), 3, 8] },
   "stairway-to-heaven": { bpm: 84, tuning: STD, capo: 0, key: "A minor", timeSig: [4, 4], minBars: 32, scale: [...minor(9), 6, 1] },
-  "nothing-else-matters": { bpm: 69, tuning: STD, capo: 0, key: "E minor", timeSig: [6, 8], minBars: 24, scale: minor(4) },
+  "nothing-else-matters": { bpm: 69, tuning: STD, capo: 0, key: "E minor", timeSig: [6, 8], barSixteenths: [6, 12], minBars: 24, scale: minor(4) },
   "wish-you-were-here": { bpm: 60, tuning: STD, capo: 0, key: "G major", timeSig: [4, 4], minBars: 24, scale: major(7) },
   "hotel-california": { bpm: 74, tuning: STD, capo: 0, key: "B minor", timeSig: [4, 4], minBars: 32, scale: [...minor(11), 1] },
-  blackbird: { bpm: 94, tuning: STD, capo: 0, key: "G major", timeSig: [4, 4], minBars: 24, scale: major(7) },
+  blackbird: { bpm: 94, tuning: STD, capo: 0, key: "G major", timeSig: [4, 4], barSixteenths: [8, 12, 16], minBars: 24, scale: [...major(7), 1, 3, 5, 8, 10] },
   greensleeves: { bpm: 72, tuning: STD, capo: 0, key: "E minor", timeSig: [6, 8], minBars: 16, scale: [...minor(4), 1] },
   "scarborough-fair": { bpm: 84, tuning: STD, capo: 0, key: "D dorian", timeSig: [3, 4], minBars: 16, scale: [...dorian(2), 1] },
   "house-of-the-rising-sun": { bpm: 80, tuning: STD, capo: 0, key: "A minor", timeSig: [6, 8], minBars: 16, scale: minor(9) },

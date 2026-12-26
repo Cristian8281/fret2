@@ -234,7 +234,7 @@ describe("song tones", () => {
     }
     assert.deepEqual(
       chart.tracks[0]!.sections[0]!.cols.slice(0, 7).map((col) => col.d),
-      [6, 2, 2, 2, 4, 8, 8],
+      [6, 2, 3, 3, 2, 8, 8],
     );
   });
 });

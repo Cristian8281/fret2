@@ -44,6 +44,29 @@ export function sixteenthsOf(cols: TabCol[]): number {
   return cols.reduce((sum, col) => sum + col.d, 0);
 }
 
+/** Silent bars that keep a resting track the same length as the others. */
+export function restBars(bars: number, sixteenthsPerBar = 16): TabCol[] {
+  return grid(`.*${bars * sixteenthsPerBar}`);
+}
+
+export function sixteenthsPerBar(timeSig: [number, number]): number {
+  return timeSig[0] * (16 / timeSig[1]);
+}
+
+/** True when `total` sixteenths can be split into the allowed bar lengths. */
+export function fitsBars(total: number, lengths: number[]): boolean {
+  if (total < 0 || !lengths.length) return false;
+  const ok = Array.from({ length: total + 1 }, () => false);
+  ok[0] = true;
+  for (let filled = 0; filled <= total; filled++) {
+    if (!ok[filled]) continue;
+    for (const length of lengths) {
+      if (length > 0 && filled + length <= total) ok[filled + length] = true;
+    }
+  }
+  return ok[total] === true;
+}
+
 /** One shape ringing for `bars` bars. 4/4 is 16 sixteenths; 6/8 is 12. */
 export function holdBars(shape: string, bars: number, sixteenthsPerBar = 16): TabCol[] {
   return grid(`${shape}*${bars * sixteenthsPerBar}`);

@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { CHECKED } from "./excerpts.ts";
 import { RECORDINGS } from "./recordings.ts";
+import { fitsBars, sixteenthsOf, sixteenthsPerBar } from "./chart.ts";
 import { barCount } from "./tracks.ts";
 import { scheduleSong } from "./audio.ts";
 import { fretFreq } from "./music.ts";
@@ -32,7 +33,7 @@ describe("catalog audit", () => {
         const capo = track.capo ?? song.capo;
         assert.ok(track.sections.length > 0, song.slug);
         for (const section of track.sections) {
-          assert.ok(section.cols.some((col) => col.n.length > 0), `${song.slug} ${section.name} is empty`);
+          assert.ok(section.cols.length > 0, `${song.slug} ${section.name} is empty`);
           let sixteenths = 0;
           for (const col of section.cols) {
             assert.ok(col.d > 0, `${song.slug} ${section.name}`);
@@ -57,8 +58,8 @@ describe("catalog audit", () => {
               assert.ok(span <= 5, `${song.slug} ${section.name} stretch ${span}`);
             }
           }
-          const perBar = song.timeSig[0] * (16 / song.timeSig[1]);
-          assert.equal(sixteenths % perBar, 0, `${song.slug} ${section.name} is ${sixteenths} sixteenths`);
+          const allowed = meta!.barSixteenths ?? [sixteenthsPerBar(song.timeSig)];
+          assert.ok(fitsBars(sixteenths, allowed), `${song.slug} ${section.name} is ${sixteenths} sixteenths`);
           if (section.accuracy === "verified" && track === song.tracks[0]) {
             let bad = 0;
             let count = 0;
@@ -73,6 +74,22 @@ describe("catalog audit", () => {
           }
         }
       }
+      const sectionNames = song.tracks[0]!.sections.map((part) => part.name);
+      for (const track of song.tracks) {
+        assert.deepEqual(
+          track.sections.map((part) => part.name),
+          sectionNames,
+          `${song.slug} ${track.id} sections`,
+        );
+        track.sections.forEach((part, index) => {
+          assert.equal(
+            sixteenthsOf(part.cols),
+            sixteenthsOf(song.tracks[0]!.sections[index]!.cols),
+            `${song.slug} ${track.id} ${part.name} length`,
+          );
+        });
+      }
+      assert.ok(song.tracks.some((track) => track.sections.some((part) => part.cols.some((col) => col.n.length > 0))), song.slug);
       assert.ok(total > 0, song.slug);
       assert.ok(outside / total <= 0.25, `${song.slug} has ${outside}/${total} notes outside ${song.key}`);
       const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
