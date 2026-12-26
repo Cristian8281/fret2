@@ -13,9 +13,9 @@ const PITCH: Record<string, [number, number]> = {
   E2: [0, 0],
   G2: [0, 3],
   A2: [0, 5],
-  B2: [0, 7],
-  C3: [0, 8],
-  D3: [0, 10],
+  B2: [1, 2],
+  C3: [1, 3],
+  D3: [2, 0],
   B3: [4, 0],
   C4: [4, 1],
   "C#4": [4, 2],
@@ -33,6 +33,7 @@ const PITCH: Record<string, [number, number]> = {
 
 function line(notes: Array<[string, number]>): TabCol[] {
   return notes.map(([pitch, eighths]) => {
+    if (pitch === ".") return C(eighths * 2);
     const at = PITCH[pitch];
     if (!at) throw new Error(pitch);
     return C(eighths * 2, N(at[0], at[1]));
@@ -47,57 +48,71 @@ function bassBars(roots: string[]): TabCol[] {
   });
 }
 
+/** 8-bar strain, 6 eighths to the bar. Bar 1 is the dotted pickup figure. */
 const GREENSLEEVES_A: Array<[string, number]> = [
-  ["E4", 1],
-  ["G4", 1],
+  ["G4", 2],
   ["A4", 1],
-  ["B4", 2],
-  ["C5", 1],
+  ["B4", 1.5],
+  ["C5", 0.5],
   ["B4", 1],
-  ["A4", 1],
+  ["A4", 2],
+  ["G4", 1],
   ["F#4", 1],
+  ["E4", 2],
   ["D4", 2],
   ["E4", 1],
   ["F#4", 1],
-  ["G4", 1],
-  ["E4", 1],
+  ["G4", 2],
   ["E4", 2],
   ["D#4", 1],
   ["E4", 1],
+  ["F#4", 2],
+  ["G4", 2],
+  ["A4", 1],
+  ["B4", 1.5],
+  ["C5", 0.5],
+  ["B4", 1],
+  ["A4", 2],
+  ["F#4", 1],
+  ["D4", 1],
+  ["E4", 2],
   ["F#4", 1],
   ["D#4", 1],
   ["B3", 2],
   ["E4", 2],
+  ["E4", 6],
 ];
 
 const GREENSLEEVES_B: Array<[string, number]> = [
-  ["D5", 2],
-  ["D5", 1],
-  ["C5", 1],
-  ["B4", 2],
-  ["A4", 1],
+  ["D5", 3],
+  ["D5", 1.5],
+  ["C5", 0.5],
+  ["B4", 1],
+  ["A4", 2],
+  ["G4", 1],
   ["F#4", 1],
+  ["E4", 2],
   ["D4", 2],
   ["E4", 1],
   ["F#4", 1],
-  ["G4", 1],
-  ["E4", 1],
+  ["G4", 2],
   ["E4", 2],
   ["D#4", 1],
   ["E4", 1],
+  ["F#4", 2],
+  ["D5", 3],
+  ["D5", 1.5],
+  ["C5", 0.5],
+  ["B4", 1],
+  ["A4", 2],
+  ["G4", 1],
+  ["A4", 1],
+  ["B4", 2],
+  ["G4", 1],
   ["F#4", 1],
+  ["E4", 1],
   ["D#4", 1],
   ["B3", 2],
-  ["E4", 2],
-];
-
-const CADENCE: Array<[string, number]> = [
-  ["G4", 1.5],
-  ["F#4", 0.5],
-  ["E4", 1],
-  ["D#4", 1.5],
-  ["C#4", 0.5],
-  ["D#4", 1],
   ["E4", 6],
 ];
 
@@ -120,7 +135,7 @@ export const greensleeves: SongTab = {
   excerpt: false,
   accuracy: "needs-review",
   accuracyNote:
-    "E minor traditional tune. The cadence uses a dotted 6/8 reading. Strain length is still the longer chart form and needs an ear against an 8-bar public-domain reading.",
+    "E minor traditional tune in 6/8. Each strain is 8 bars, with the dotted cadence on the last bar.",
   coverage: "Full traditional tune, both strains, with a bass part.",
   license: "CC0",
   attribution: "Traditional melody and a bass line written for fret². CC0.",
@@ -137,8 +152,8 @@ export const greensleeves: SongTab = {
       accuracy: "needs-review",
       accuracyNote: "Full melody, both strains, in E minor.",
       sections: [
-        { name: "Strain A", accuracy: "needs-review", cols: [{ d: 10, n: [] }, ...line([...GREENSLEEVES_A, ...GREENSLEEVES_A.slice(1), ...CADENCE])] },
-        { name: "Strain B", accuracy: "needs-review", cols: line([...GREENSLEEVES_B, ...GREENSLEEVES_B, ...CADENCE]) },
+        { name: "Strain A", accuracy: "needs-review", cols: line(GREENSLEEVES_A) },
+        { name: "Strain B", accuracy: "needs-review", cols: line(GREENSLEEVES_B) },
       ],
     },
     {
@@ -151,8 +166,8 @@ export const greensleeves: SongTab = {
       accuracy: "needs-review",
       accuracyNote: "One root per bar under the melody. Not a separate historical bass part.",
       sections: [
-        { name: "Strain A", accuracy: "needs-review", cols: [{ d: 12, n: [] }, ...bassBars(["E2", "D3", "C3", "B2", "E2", "D3", "C3", "E2", "C3", "E2"])] },
-        { name: "Strain B", accuracy: "needs-review", cols: bassBars(["D3", "G2", "C3", "B2", "D3", "G2", "C3", "E2", "C3", "E2"]) },
+        { name: "Strain A", accuracy: "needs-review", cols: bassBars(["E2", "D3", "C3", "B2", "E2", "D3", "B2", "E2"]) },
+        { name: "Strain B", accuracy: "needs-review", cols: bassBars(["G2", "D3", "E2", "B2", "G2", "D3", "B2", "E2"]) },
       ],
     },
   ],
@@ -163,11 +178,11 @@ const SCARBOROUGH: Array<[string, number]> = [
   ["A4", 2], ["A4", 2], ["A4", 2],
   ["E4", 3], ["F4", 1], ["E4", 2],
   ["D4", 6],
-  ["A4", 2], ["C5", 4],
+  [".", 2], ["A4", 2], ["C5", 2],
   ["D5", 4], ["C5", 2],
   ["A4", 2], ["B4", 2], ["G4", 2],
-  ["A4", 2], ["D5", 4],
-  ["D5", 2], ["D5", 4],
+  ["A4", 6],
+  ["D5", 2], ["D5", 2], ["D5", 2],
   ["C5", 4], ["A4", 2],
   ["A4", 2], ["G4", 2], ["F4", 2],
   ["E4", 6],
@@ -185,12 +200,31 @@ function shape(d: number, frets: Array<number | "x">): TabCol {
   return C(d, ...notes);
 }
 
-const D_CHORDS: Array<Array<number | "x">> = [
-  ["x", "x", 0, 2, 3, 1],
-  ["x", 3, 2, 0, 1, 0],
-  [3, 2, 0, 0, 0, 3],
-  ["x", "x", 0, 2, 3, 1],
-];
+const DM: Array<number | "x"> = ["x", "x", 0, 2, 3, 1];
+const C_D: Array<number | "x"> = ["x", 3, 2, 0, 1, 0];
+const F_D: Array<number | "x"> = ["x", "x", 3, 2, 1, 1];
+const G_D: Array<number | "x"> = [3, 2, 0, 0, 0, 3];
+const D_FIRST = [DM, DM, C_D, DM, F_D, DM, G_D, DM];
+const D_SECOND = [DM, C_D, DM, C_D, DM, C_D, C_D, DM];
+const CAPO_AM = "x02210";
+const CAPO_G = "320003";
+const CAPO_C = "x32010";
+const CAPO_D = "xx0232";
+const CAPO_FIRST = [CAPO_AM, CAPO_AM, CAPO_G, CAPO_AM, CAPO_C, CAPO_AM, CAPO_D, CAPO_AM];
+const CAPO_SECOND = [CAPO_AM, CAPO_C, CAPO_G, CAPO_AM, CAPO_AM, CAPO_G, CAPO_G, CAPO_AM];
+
+function fretsOf(shape: string): Array<number | "x"> {
+  return shape.split("").map((ch) => (ch === "x" ? "x" : Number(ch)));
+}
+
+function fingerBar(frets: Array<number | "x">): TabCol[] {
+  const voiced = frets.flatMap((fret, string) => (fret === "x" ? [] : [[string, fret] as [number, number]]));
+  const bass = voiced[0];
+  const mid = voiced[1] ?? bass;
+  const high = voiced[voiced.length - 1] ?? bass;
+  if (!bass || !mid || !high) return [];
+  return [bass, mid, high, mid, high, mid].map(([string, fret]) => C(2, N(string, fret)));
+}
 
 function splitTune(cols: TabCol[]): TabSection[] {
   let acc = 0;
@@ -255,8 +289,8 @@ export const scarborough: SongTab = {
       accuracy: "needs-review",
       accuracyNote: "One chord per bar in D, so it can play with the melody.",
       sections: [
-        { name: "First half", accuracy: "needs-review", cols: Array.from({ length: 8 }, (_, i) => shape(12, D_CHORDS[i % D_CHORDS.length]!)) },
-        { name: "Second half", accuracy: "needs-review", cols: Array.from({ length: 8 }, (_, i) => shape(12, D_CHORDS[i % D_CHORDS.length]!)) },
+        { name: "First half", accuracy: "needs-review", cols: D_FIRST.map((chord) => shape(12, chord)) },
+        { name: "Second half", accuracy: "needs-review", cols: D_SECOND.map((chord) => shape(12, chord)) },
       ],
     },
     {
@@ -270,13 +304,10 @@ export const scarborough: SongTab = {
       accuracy: "needs-review",
       accuracyNote:
         "Capo 7, Am-family shapes, as a separate guitar part. Solo this track to hear it. The recorded fingerpicking is not written.",
-      sections: [0, 1].map((half) => ({
-        name: half === 0 ? "First half" : "Second half",
-        accuracy: "needs-review",
-        cols: Array.from({ length: 8 }, (_, i) =>
-          shape(12, (["x02210", "x32010", "320003", "xx0232"][i % 4] ?? "x02210").split("").map((ch) => (ch === "x" ? "x" : Number(ch)))),
-        ),
-      })),
+      sections: [
+        { name: "First half", accuracy: "needs-review", cols: CAPO_FIRST.flatMap((chord) => fingerBar(fretsOf(chord))) },
+        { name: "Second half", accuracy: "needs-review", cols: CAPO_SECOND.flatMap((chord) => fingerBar(fretsOf(chord))) },
+      ],
     },
   ],
 };
@@ -290,7 +321,7 @@ function pima(spec: Array<[number, number]>): TabCol[] {
 const HOUSE: Record<string, Array<[number, number]>> = {
   Am: [
     [1, 0],
-    [3, 0],
+    [3, 2],
     [4, 1],
     [5, 0],
   ],
@@ -314,9 +345,15 @@ const HOUSE: Record<string, Array<[number, number]>> = {
   ],
   E: [
     [0, 0],
-    [1, 2],
-    [2, 2],
     [3, 1],
+    [4, 0],
+    [5, 0],
+  ],
+  Dm: [
+    [2, 0],
+    [3, 2],
+    [4, 3],
+    [5, 1],
   ],
 };
 
@@ -328,7 +365,10 @@ const HOUSE_BLOCK: Record<string, Array<number | "x">> = {
   D: ["x", "x", 0, 2, 3, 2],
   F: [1, 3, 3, 2, 1, 1],
   E: [0, 2, 2, 1, 0, 0],
+  Dm: ["x", "x", 0, 2, 3, 1],
 };
+
+const HOUSE_OUTRO = ["Am", "Dm", "Am", "Dm", "Am", "Dm", "Am", "Am"];
 
 function houseFinger(): TabCol[] {
   return HOUSE_CYCLE.flatMap((name) => pima(HOUSE[name]!));
@@ -372,6 +412,7 @@ export const risingSun: SongTab = {
       sections: [
         { name: "Verse", accuracy: "needs-review", cols: houseFinger() },
         { name: "Verse again", accuracy: "needs-review", cols: houseFinger() },
+        { name: "Outro", accuracy: "needs-review", cols: HOUSE_OUTRO.flatMap((name) => pima(HOUSE[name]!)) },
       ],
     },
     {
@@ -387,6 +428,7 @@ export const risingSun: SongTab = {
       sections: [
         { name: "Verse", accuracy: "needs-review", cols: HOUSE_CYCLE.map((name) => shape(12, HOUSE_BLOCK[name]!)) },
         { name: "Verse again", accuracy: "needs-review", cols: HOUSE_CYCLE.map((name) => shape(12, HOUSE_BLOCK[name]!)) },
+        { name: "Outro", accuracy: "needs-review", cols: HOUSE_OUTRO.map((name) => shape(12, HOUSE_BLOCK[name]!)) },
       ],
     },
   ],

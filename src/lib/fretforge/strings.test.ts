@@ -59,7 +59,7 @@ describe("plucked string", () => {
     const mix = renderClicks(program.events.filter((event) => event.trackIndex === 0).slice(0, 7), 8000);
     const onsets = onsetTimes(mix, 8000).slice(0, 7);
     const rate = (124 / 60) * 4;
-    const expected = [0, 6, 8, 10, 12, 16, 24].map((sixteenths) => sixteenths / rate);
+    const expected = [0, 6, 8, 11, 14, 16, 24].map((sixteenths) => sixteenths / rate);
     assert.equal(onsets.length, 7);
     onsets.forEach((time, i) => assert.ok(Math.abs(time - expected[i]!) < 0.04, `${time} vs ${expected[i]}`));
   });

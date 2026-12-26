@@ -33,8 +33,8 @@ function threeEighths(shape: string): string {
 const climb = eighths(
   [
     threeEighths(octave(4, 6)),
-    `${octave(5, 7)} ${octave(5, 7)} ${octave(5, 7)} ${octave(5, 7)} ${octave(5, 7)}`,
-    octave(7, 9),
+    threeEighths(octave(5, 7)),
+    threeEighths(octave(7, 9)),
     `${octave(9, 11)} ${octave(9, 11)} ${octave(9, 11)}`,
     octave(9, 11),
     `${octave(10, 12)}su ${octave(10, 12)}`,

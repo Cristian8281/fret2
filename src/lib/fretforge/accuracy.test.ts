@@ -30,7 +30,7 @@ describe("built-in tab accuracy", () => {
     assert.deepEqual(writtenNotes(army).slice(0, 7), notes([1, 7], [1, 7], [1, 10], [1, 7], [1, 5], [1, 3], [1, 2]));
     assert.deepEqual(
       army.tracks[0]!.sections[0]!.cols.slice(0, 7).map((col) => col.d),
-      [6, 2, 2, 2, 4, 8, 8],
+      [6, 2, 3, 3, 2, 8, 8],
     );
     const smoke = CHECKED.find((song) => song.slug === "smoke-on-the-water")!;
     assert.equal(smoke.bpm, 114);
@@ -53,7 +53,7 @@ describe("built-in tab accuracy", () => {
     assert.equal(house.tracks[0]?.name, "Fingerstyle");
     assert.deepEqual(writtenNotes(house).slice(0, 4), [
       { s: 1, f: 0 },
-      { s: 3, f: 0 },
+      { s: 3, f: 2 },
       { s: 4, f: 1 },
       { s: 5, f: 0 },
     ]);
