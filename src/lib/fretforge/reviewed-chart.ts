@@ -24,7 +24,7 @@ export type ReviewedSong = {
 };
 
 const NOTE: Record<string, number> = {
-  C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11,
+  C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, Fb: 4, F: 5, "E#": 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11, Cb: 11,
 };
 const SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
@@ -58,14 +58,72 @@ const OPEN: Record<string, Array<number | "x">> = {
   C5: ["x", 3, 5, 5, "x", "x"],
 };
 
+const STANDARD = ["E2", "A2", "D3", "G3", "B3", "E4"];
+
+function sharpName(note: string): string {
+  return note.replace("Db", "C#").replace("Eb", "D#").replace("Gb", "F#").replace("Ab", "G#").replace("Bb", "A#").replace("Cb", "B").replace("Fb", "E");
+}
+
+function midiOf(note: string, octave: number): number {
+  return (octave + 1) * 12 + (NOTE[sharpName(note)] ?? NOTE[note] ?? 0);
+}
+
+function withOctaves(notes: string[]): string[] {
+  const names = notes.map((note) => sharpName(note[0]!.toUpperCase() + note.slice(1)));
+  let start = names.length >= 7 ? 1 : 2;
+  const first = NOTE[names[0]!] ?? 4;
+  if (names.length === 6 && first >= 9 && first <= 11) start = 1;
+  let octave = start;
+  let prev = -1;
+  return names.map((name, index) => {
+    if (index === 0) {
+      let midi = midiOf(name, octave);
+      while (midi < (names.length >= 7 ? 28 : 33)) {
+        octave += 1;
+        midi += 12;
+      }
+      prev = midi;
+      return `${name}${octave}`;
+    }
+    let next = octave;
+    let midi = midiOf(name, next);
+    while (midi <= prev) {
+      next += 1;
+      midi += 12;
+    }
+    octave = next;
+    prev = midi;
+    return `${name}${octave}`;
+  });
+}
+
 export function parseTuning(raw?: string | null): string[] {
-  const text = (raw ?? "").toLowerCase();
-  if (text.includes("drop c#") || text.includes("c# g#")) return ["C#2", "G#2", "C#3", "F#3", "A#3", "D#4"];
-  if (text.includes("drop c")) return ["C2", "G2", "C3", "F3", "A3", "D4"];
-  if (text.includes("drop d")) return ["D2", "A2", "D3", "G3", "B3", "E4"];
-  if (text.includes("whole step") || text.startsWith("d g c f a d")) return ["D2", "G2", "C3", "F3", "A3", "D4"];
-  if (text.includes("half step") || text.includes("eb ab")) return ["D#2", "G#2", "C#3", "F#3", "A#3", "D#4"];
-  return ["E2", "A2", "D3", "G3", "B3", "E4"];
+  const text = (raw ?? "").trim();
+  if (!text) return [...STANDARD];
+  const lower = text.toLowerCase();
+  const source = text.match(/\(([^)]+)\)/)?.[1] ?? text;
+  const listed = source.match(/[A-Ga-g](?:#|b)?/g) ?? [];
+  const noteList = source.replace(/[A-Ga-g](?:#|b)?/g, " ").replace(/[^a-z]+/gi, "").length === 0;
+  if (noteList && listed.length >= 4 && listed.length <= 8) return withOctaves(listed);
+  if (lower.includes("dadgad")) return ["D2", "A2", "D3", "G3", "A3", "D4"];
+  if (lower.includes("open g")) return ["D2", "G2", "D3", "G3", "B3", "D4"];
+  if (lower.includes("open d")) return ["D2", "A2", "D3", "F#3", "A3", "D4"];
+  if (lower.includes("open e")) return ["E2", "B2", "E3", "G#3", "B3", "E4"];
+  if (lower.includes("open a")) return ["E2", "A2", "E3", "A3", "C#4", "E4"];
+  if (lower.includes("open c#")) return ["C#2", "G#2", "C#3", "F3", "G#3", "C#4"];
+  if (lower.includes("open c")) return ["C2", "G2", "C3", "G3", "C4", "E4"];
+  if (lower.includes("f# standard")) return ["F#1", "B1", "E2", "A2", "C#3", "F#3"];
+  if (lower.includes("f standard")) return ["F1", "A#1", "D#2", "G#2", "C3", "F3"];
+  if (lower.includes("drop b")) return ["B1", "F#2", "B2", "E3", "G#3", "C#4"];
+  if (lower.includes("drop c#") || lower.includes("drop db")) return ["C#2", "G#2", "C#3", "F#3", "A#3", "D#4"];
+  if (lower.includes("drop c")) return ["C2", "G2", "C3", "F3", "A3", "D4"];
+  if (lower.includes("drop d")) return ["D2", "A2", "D3", "G3", "B3", "E4"];
+  if (lower.includes("c# standard") || lower.includes("c sharp standard")) return ["C#2", "F#2", "B2", "E3", "G#3", "C#4"];
+  if (lower.includes("c standard")) return ["C2", "F2", "A#2", "D#3", "G3", "C4"];
+  if (lower.includes("b standard")) return ["B1", "E2", "A2", "D3", "F#3", "B3"];
+  if (lower.includes("whole step") || lower.startsWith("d g c f a d")) return ["D2", "G2", "C3", "F3", "A3", "D4"];
+  if (lower.includes("half step") || lower.includes("half-step") || lower.includes("eb standard")) return ["D#2", "G#2", "C#3", "F#3", "A#3", "D#4"];
+  return [...STANDARD];
 }
 
 export function parseMeter(raw?: string | null): [number, number] {
@@ -127,28 +185,182 @@ function transposeName(name: string, semitones: number): string {
   return `${next}${bass}`;
 }
 
-function barre(root: number, minor: boolean, fifth: boolean): Array<number | "x"> {
-  if (fifth) return [root, root + 2, root + 2, "x", "x", "x"];
-  const third = minor ? root + 3 : root + 4;
-  return ["x", root, root + 2, third > root + 2 ? third : root + 2, root, root];
+function pitchClassAt(tuning: string[], stringIndex: number, fret: number, capo: number): number {
+  const open = tuning[stringIndex] ?? "E2";
+  const match = open.match(/^([A-G][#b]?)/);
+  const root = match ? (NOTE[match[1]!] ?? 0) : 0;
+  return (root + capo + fret) % 12;
 }
 
-export function shapeFor(name: string): Array<number | "x"> {
-  if (!name || name === "N.C." || name === "NC") return [];
-  const cleaned = name.replace(/maj7/i, "maj7");
-  if (OPEN[cleaned]) return OPEN[cleaned]!;
-  const root = chordRoot(cleaned);
-  if (root == null) return OPEN.G!;
-  const quality = cleaned.slice(cleaned.match(/^[A-G][#b]?/)![0].length);
-  const minor = /^m(?!aj)/.test(quality);
-  const fifth = /^5/.test(quality);
-  const eRoot = (root + 12 - 4) % 12;
-  const frets = barre(eRoot === 0 ? 12 : eRoot, minor, fifth || quality.startsWith("5"));
-  return frets.map((fret) => (fret === "x" ? "x" : Math.min(15, fret)));
+export type ParsedChord = {
+  root: number;
+  bass: number;
+  tones: number[];
+  fifthOnly: boolean;
+};
+
+export function parseChord(name: string): ParsedChord | null {
+  const cleaned = name.trim();
+  if (!cleaned || cleaned === "N.C." || cleaned === "NC") return null;
+  const match = cleaned.match(/^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?/);
+  if (!match) return null;
+  const root = NOTE[match[1]!];
+  if (root == null) return null;
+  const quality = (match[2] ?? "").replace(/[^a-zA-Z0-9#b+]/g, "");
+  const bass = match[3] ? (NOTE[match[3]] ?? root) : root;
+  const lower = quality.toLowerCase();
+  let steps = [0, 4, 7];
+  let fifthOnly = false;
+  if (/^5$/.test(lower) || lower === "no3") {
+    steps = [0, 7];
+    fifthOnly = true;
+  } else if (lower.includes("m7b5") || lower.includes("min7b5")) steps = [0, 3, 6, 10];
+  else if (lower.includes("dim7")) steps = [0, 3, 6, 9];
+  else if (lower.includes("dim")) steps = [0, 3, 6];
+  else if (lower.includes("aug") || lower.includes("+")) steps = [0, 4, 8];
+  else if (lower.includes("maj7") || lower.includes("ma7")) steps = [0, 4, 7, 11];
+  else if (lower.includes("mmaj7") || (lower.startsWith("m") && lower.includes("maj7"))) steps = [0, 3, 7, 11];
+  else if (/^m(?!aj)/.test(lower) && lower.includes("7")) steps = [0, 3, 7, 10];
+  else if (lower.includes("7sus4") || lower.includes("7sus")) steps = [0, 5, 7, 10];
+  else if (lower.includes("sus2")) steps = [0, 2, 7];
+  else if (lower.includes("sus4") || lower.includes("sus")) steps = [0, 5, 7];
+  else if (/^m(?!aj)/.test(lower) && lower.includes("6")) steps = [0, 3, 7, 9];
+  else if (lower.includes("6")) steps = [0, 4, 7, 9];
+  else if (lower.includes("7")) steps = [0, 4, 7, 10];
+  else if (/^m(?!aj)/.test(lower)) steps = [0, 3, 7];
+  if (lower.includes("add9") || /(^|[^0-9])9/.test(lower) || lower.includes("add2")) steps = [...new Set([...steps, 2])];
+  if (lower.includes("11")) steps = [...new Set([...steps, 5])];
+  if (lower.includes("13")) steps = [...new Set([...steps, 9])];
+  return { root, bass, tones: steps.map((step) => (root + step) % 12), fifthOnly };
 }
 
-function chordCols(name: string, sixteenths: number, finger: boolean): TabCol[] {
-  const frets = shapeFor(name);
+function fretForPitch(tuning: string[], stringIndex: number, pitch: number, capo: number, maxFret: number): number | null {
+  for (let fret = 0; fret <= maxFret; fret++) {
+    if (pitchClassAt(tuning, stringIndex, fret, capo) === pitch) return fret;
+  }
+  return null;
+}
+
+function voicingScore(frets: Array<number | "x">, tuning: string[], capo: number, chord: ParsedChord): number | null {
+  const sounded = frets.flatMap((fret, string) => (fret === "x" ? [] : [{ string, fret, pc: pitchClassAt(tuning, string, fret, capo) }]));
+  if (!sounded.length) return null;
+  if (sounded.some((note) => !chord.tones.includes(note.pc) && note.pc !== chord.bass)) return null;
+  if (sounded[0]!.pc !== chord.bass) return null;
+  if (!sounded.some((note) => note.pc === chord.root)) return null;
+  const heard = new Set(sounded.map((note) => note.pc));
+  const fifth = (chord.root + 7) % 12;
+  const missing = chord.tones.filter((tone) => tone !== fifth && !heard.has(tone)).length;
+  if (missing) return null;
+  const fretted = sounded.filter((note) => note.fret > 0).map((note) => note.fret);
+  const span = fretted.length ? Math.max(...fretted) - Math.min(...fretted) : 0;
+  if (span > 5) return null;
+  return missing * 20 + span * 2 + sounded[0]!.fret + frets.filter((fret) => fret === "x").length;
+}
+
+function barreFrom(tuning: string[], capo: number, chord: ParsedChord, stringIndex: number): Array<number | "x"> | null {
+  const rootFret = fretForPitch(tuning, stringIndex, chord.bass === chord.root ? chord.root : chord.bass, capo, 12);
+  if (rootFret == null) return null;
+  const frets: Array<number | "x"> = tuning.map(() => "x");
+  frets[stringIndex] = rootFret;
+  const position = rootFret;
+  for (let string = stringIndex + 1; string < tuning.length; string++) {
+    let best: number | null = null;
+    for (let fret = Math.max(0, position - 1); fret <= position + 4; fret++) {
+      const pc = pitchClassAt(tuning, string, fret, capo);
+      if (!chord.tones.includes(pc)) continue;
+      if (best == null || Math.abs(fret - position) < Math.abs(best - position)) best = fret;
+    }
+    if (best == null) return null;
+    frets[string] = best;
+  }
+  return frets;
+}
+
+function searchVoicing(tuning: string[], capo: number, chord: ParsedChord): Array<number | "x"> | null {
+  let best: Array<number | "x"> | null = null;
+  let bestScore = Infinity;
+  for (let position = 0; position <= 10; position++) {
+    for (let bassString = 0; bassString < tuning.length - 2; bassString++) {
+      const bassFret = fretForPitch(tuning, bassString, chord.bass, capo, 12);
+      if (bassFret == null || bassFret < position || bassFret > position + 4) continue;
+      const frets: Array<number | "x"> = tuning.map(() => "x");
+      frets[bassString] = bassFret;
+      const heard = new Set<number>([chord.bass]);
+      for (let string = bassString + 1; string < tuning.length; string++) {
+        let chosen: number | null = null;
+        let chosenRank = Infinity;
+        for (let fret = Math.max(0, position); fret <= position + 4; fret++) {
+          const pc = pitchClassAt(tuning, string, fret, capo);
+          if (!chord.tones.includes(pc) && pc !== chord.bass) continue;
+          const rank = (heard.has(pc) ? 4 : 0) + Math.abs(fret - Math.max(bassFret, 1));
+          if (rank < chosenRank) {
+            chosen = fret;
+            chosenRank = rank;
+          }
+        }
+        if (chosen == null) continue;
+        frets[string] = chosen;
+        heard.add(pitchClassAt(tuning, string, chosen, capo));
+      }
+      const fifth = (chord.root + 7) % 12;
+      for (const tone of chord.tones) {
+        if (tone === fifth || heard.has(tone)) continue;
+        for (let string = bassString + 1; string < tuning.length; string++) {
+          let placed = false;
+          for (let fret = Math.max(0, bassFret - 1); fret <= bassFret + 4; fret++) {
+            if (pitchClassAt(tuning, string, fret, capo) !== tone) continue;
+            frets[string] = fret;
+            heard.add(tone);
+            placed = true;
+            break;
+          }
+          if (placed) break;
+        }
+      }
+      const score = voicingScore(frets, tuning, capo, chord);
+      if (score != null && score < bestScore) {
+        best = frets;
+        bestScore = score;
+      }
+    }
+  }
+  return best;
+}
+
+export function shapeFor(name: string, tuning: string[] = STANDARD, capo = 0): Array<number | "x"> {
+  const chord = parseChord(name);
+  if (!chord) return [];
+  const standard = tuning.join(" ") === STANDARD.join(" ") && capo === 0;
+  if (standard && OPEN[name]) {
+    const open = OPEN[name]!;
+    if (voicingScore(open, tuning, capo, chord) != null) return open;
+  }
+  const candidates = [barreFrom(tuning, capo, chord, 0), barreFrom(tuning, capo, chord, 1), searchVoicing(tuning, capo, chord)];
+  let best: Array<number | "x"> | null = null;
+  let bestScore = Infinity;
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const score = voicingScore(candidate, tuning, capo, chord);
+    if (score != null && score < bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+  return best ?? searchVoicing(tuning, capo, chord) ?? [];
+}
+
+export function voicingMatches(name: string, frets: Array<number | "x">, tuning: string[], capo = 0): boolean {
+  const chord = parseChord(name);
+  if (!chord) return frets.length === 0;
+  const fifth = (chord.root + 7) % 12;
+  return (
+    voicingScore(frets, tuning, capo, chord) != null &&
+    chord.tones.every((tone) => tone === fifth || frets.some((fret, string) => fret !== "x" && pitchClassAt(tuning, string, fret, capo) === tone))
+  );
+}
+
+function chordCols(name: string, sixteenths: number, finger: boolean, tuning: string[], capo: number): TabCol[] {
+  const frets = shapeFor(name, tuning, capo);
   if (!frets.length) return [{ d: sixteenths, n: [] }];
   const notes = frets.flatMap((fret, string) => (fret === "x" ? [] : [{ s: string, f: fret }]));
   if (!finger || notes.length < 2) return [{ d: sixteenths, n: notes }];
@@ -212,7 +424,7 @@ function playableSong(song: ReviewedSong, sections: SongTab["tracks"][number]["s
   };
 }
 
-function barsFor(chords: string[], bars: number | null | undefined, shapes: boolean, capo: number, finger: boolean, meter: [number, number]): TabCol[] {
+function barsFor(chords: string[], bars: number | null | undefined, shapes: boolean, capo: number, finger: boolean, meter: [number, number], tuning: string[]): TabCol[] {
   const width = sixteenthsPerBar(meter);
   const names = chords.map((chord) =>
     splitChordCell(chord)
@@ -228,7 +440,7 @@ function barsFor(chords: string[], bars: number | null | undefined, shapes: bool
     const slice = Math.max(1, Math.floor(width / Math.max(1, parts.length)));
     parts.forEach((part, index) => {
       const dur = index === parts.length - 1 ? width - slice * (parts.length - 1) : slice;
-      cols.push(...chordCols(part, dur, finger));
+      cols.push(...chordCols(part, dur, finger, tuning, capo));
     });
   }
   return cols;
@@ -247,12 +459,13 @@ export function chartFromReviewed(song: ReviewedSong): SongTab | null {
   const meter = parseMeter(song.time_signature);
   const finger = /finger/i.test(song.style ?? "");
   const capo = song.capo ?? 0;
+  const tuning = parseTuning(song.tuning);
   if (tier === "chords") {
     const chords = (song.chords ?? []).map((cell) => String(cell).trim()).filter((cell) => splitChordCell(cell).length);
     const shapes = chordsAreShapes(song, chords);
     return playableSong(
       song,
-      [{ name: "Chord draft", accuracy: "needs-review", cols: barsFor(chords, chords.length, shapes, capo, finger, meter) }],
+      [{ name: "Chord draft", accuracy: "needs-review", cols: barsFor(chords, chords.length, shapes, capo, finger, meter, tuning) }],
       true,
     );
   }
@@ -264,7 +477,7 @@ export function chartFromReviewed(song: ReviewedSong): SongTab | null {
       return {
         name: section.name?.trim() || `Section ${index + 1}`,
         accuracy: "needs-review" as const,
-        cols: barsFor(chords, section.bars, shapes, capo, finger, meter),
+        cols: barsFor(chords, section.bars, shapes, capo, finger, meter, tuning),
       };
     })
     .filter((section) => section != null);

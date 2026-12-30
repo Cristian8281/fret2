@@ -63,9 +63,10 @@ export const TUNINGS: Record<string, string[]> = {
 
 export function noteFreq(name: string): number {
   if (OPEN_FREQ[name]) return OPEN_FREQ[name];
-  const m = name.match(/^([A-G]#?)(-?\d+)$/);
+  const m = name.match(/^([A-G][#b]?)(-?\d+)$/);
   if (!m) return 110;
-  const idx = NOTE_ORDER.indexOf(m[1]!);
+  const spelled = m[1]!.replace("Db", "C#").replace("Eb", "D#").replace("Gb", "F#").replace("Ab", "G#").replace("Bb", "A#");
+  const idx = NOTE_ORDER.indexOf(spelled);
   const oct = Number(m[2]);
   const midi = (oct + 1) * 12 + idx;
   return 440 * Math.pow(2, (midi - 69) / 12);

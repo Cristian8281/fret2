@@ -1,5 +1,6 @@
 import { detectPitch } from "./pitch.ts";
 import { noteFreq, slugify } from "./music.ts";
+import { shapeFor } from "./reviewed-chart.ts";
 import type { SongTab, TabCol } from "./types";
 
 export const PREVIEW_DRAFT_LABEL = "Auto-transcribed draft from preview, Needs review";
@@ -26,6 +27,7 @@ export function fretForFreq(
   tuning: string[],
   prev?: { s: number; f: number },
   center = 5,
+  capo = 0,
 ): { s: number; f: number } | null {
   if (!Number.isFinite(freq) || freq < 40 || freq > 1400) return null;
   let bestS = 0;
@@ -34,7 +36,7 @@ export function fretForFreq(
   for (let s = 0; s < tuning.length; s++) {
     const base = noteFreq(tuning[s] ?? "E2");
     for (let f = 0; f <= 15; f++) {
-      const cents = Math.abs(Math.log2((base * 2 ** (f / 12)) / freq));
+      const cents = Math.abs(Math.log2((base * 2 ** ((f + capo) / 12)) / freq));
       const jump = prev ? Math.abs(f - prev.f) * 0.01 + (s === prev.s ? 0 : 0.02) : 0;
       const score = cents + Math.abs(f - center) * 0.008 + jump;
       if (score < bestErr - 1e-9 || (Math.abs(score - bestErr) < 1e-6 && Math.abs(f - center) < Math.abs(bestF - center))) {
@@ -96,15 +98,17 @@ export function analyzeFrame(
   tuning: string[],
   prev?: { s: number; f: number },
   center = 5,
+  capo = 0,
 ): FrameRead {
   const empty = { melody: null, chord: null, pc: null };
   for (const [name, pitches] of Object.entries(OPEN_PITCHES)) {
-    const hits = pitches.filter((freq) => hears(buf, sampleRate, freq)).length;
-    if (hits >= pitches.length - 1) {
+    const heard = pitches.map((freq) => freq * 2 ** (capo / 12));
+    const hits = heard.filter((freq) => hears(buf, sampleRate, freq)).length;
+    if (hits >= heard.length - 1) {
       const frets = OPEN[name];
       if (!frets) break;
       return {
-        melody: fretForFreq(pitches[0]!, tuning, prev, center),
+        melody: fretForFreq(heard[0]!, tuning, prev, center, capo),
         chord: frets.flatMap((f, s) => (f === "x" ? [] : [{ s, f }])),
         pc: name.startsWith("E") ? 4 : name.startsWith("A") ? 9 : 7,
       };
@@ -115,7 +119,7 @@ export function analyzeFrame(
   const fundamental = tonePower(buf, sampleRate, freq);
   const below = freq / 2 > 70 ? tonePower(buf, sampleRate, freq / 2) : 0;
   if (below > fundamental * 1.2) freq /= 2;
-  const melody = fretForFreq(freq, tuning, prev, center);
+  const melody = fretForFreq(freq, tuning, prev, center, capo);
   const pc = ((Math.round(69 + 12 * Math.log2(freq / 440)) % 12) + 12) % 12;
   const lag = Math.round(sampleRate / freq);
   const fund = corrAt(buf, lag);
@@ -130,23 +134,9 @@ export function analyzeFrame(
   const name = NAMES[pc] ?? "E";
   const open = OPEN[`${name}:${quality === "5" ? "maj" : quality}`];
   let frets: Array<number | "x"> | null = open ?? null;
-  if (!frets && quality !== "5") {
-    const eFret = (pc - 4 + 12) % 12;
-    const aFret = (pc - 9 + 12) % 12;
-    const fret = eFret <= 8 ? eFret : aFret;
-    const shape = eFret <= 8 ? "E" : "A";
-    if (fret === 0 && open) frets = open;
-    else if (shape === "E") {
-      frets =
-        quality === "min"
-          ? [fret, fret + 2, fret + 2, fret, fret, fret]
-          : [fret, fret + 2, fret + 2, fret + 1, fret, fret];
-    } else {
-      frets =
-        quality === "min"
-          ? ["x", fret, fret + 2, fret + 2, fret + 1, fret]
-          : ["x", fret, fret + 2, fret + 2, fret + 2, fret];
-    }
+  if (!frets || capo > 0 || tuning.join(" ") !== "E2 A2 D3 G3 B3 E4") {
+    const chordName = `${name}${quality === "min" ? "m" : quality === "5" ? "5" : ""}`;
+    frets = shapeFor(chordName, tuning, capo);
   }
   if (!frets) return { melody, chord: null, pc };
   const chord = frets.flatMap((f, s) => (f === "x" ? [] : [{ s, f }]));
@@ -277,14 +267,15 @@ export function transcribeChannel(
   }
   pitches.sort((a, b) => a - b);
   const mid = pitches[Math.floor(pitches.length / 2)] ?? 220;
-  const center = fretForFreq(mid, tuning)?.f ?? 5;
+  const capo = meta.capo ?? 0;
+  const center = fretForFreq(mid, tuning, undefined, 5, capo)?.f ?? 5;
   const slots = new Map<number, { notes: Array<{ s: number; f: number }>; chord: boolean; pc: number | null }>();
   const pcs: number[] = [];
   const bass: number[] = [];
   let chordBeats = 0;
   let prev: { s: number; f: number } | undefined;
   for (let i = 0; i + win < used.length; i += hop) {
-    const frame = analyzeFrame(used.subarray(i, i + win), sampleRate, tuning, prev, center);
+    const frame = analyzeFrame(used.subarray(i, i + win), sampleRate, tuning, prev, center, capo);
     if (frame.pc !== null) {
       pcs.push(frame.pc);
       bass.push(frame.pc);
@@ -308,7 +299,7 @@ export function transcribeChannel(
   });
   const seconds = Math.min(meta.seconds ?? used.length / sampleRate, used.length / sampleRate);
   const playable = cols.some((col) => col.n.length);
-  const drafted = playable ? cols : starterCols();
+  const drafted = playable ? cols : starterCols(tuning, capo);
   const slug = slugify(`${meta.title}-${meta.artist}`) || "draft";
   return {
     id: `draft-${slug}`,
@@ -318,7 +309,7 @@ export function transcribeChannel(
     genre: "Draft",
     difficulty: 2,
     tuning,
-    capo: meta.capo ?? 0,
+    capo,
     key: meta.key?.trim() || guessKey(pcs, bass),
     bpm,
     timeSig: [4, 4],
@@ -342,7 +333,7 @@ export function transcribeChannel(
         name: playable ? "Preview draft" : "Starter",
         instrument: "guitar6",
         tuning,
-        capo: meta.capo ?? 0,
+        capo,
         tone: "clean",
         accuracy: "needs-review",
         accuracyNote: playable ? PREVIEW_DRAFT_LABEL : "Starter progression. Needs review.",
@@ -352,16 +343,10 @@ export function transcribeChannel(
   };
 }
 
-function starterCols(): TabCol[] {
-  const chords: Array<Array<number | "x">> = [
-    [3, 2, 0, 0, 0, 3],
-    ["x", 3, 2, 0, 1, 0],
-    ["x", "x", 0, 2, 3, 2],
-    [3, 2, 0, 0, 0, 3],
-  ];
-  return chords.map((frets) => ({
+function starterCols(tuning: string[], capo: number): TabCol[] {
+  return ["G", "C", "D", "G"].map((name) => ({
     d: 16,
-    n: frets.flatMap((f, s) => (f === "x" ? [] : [{ s, f }])),
+    n: shapeFor(name, tuning, capo).flatMap((f, s) => (f === "x" ? [] : [{ s, f: Number(f) }])),
   }));
 }
 
