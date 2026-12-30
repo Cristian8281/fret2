@@ -1,4 +1,4 @@
-import { w as slugify } from "./router-BewghXWG.mjs";
+import { w as slugify } from "./router-CVP6SGLT.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/blank-DQNas0PF.js
 function blankTab(partial) {
 	const title = partial?.title ?? "Untitled tab";

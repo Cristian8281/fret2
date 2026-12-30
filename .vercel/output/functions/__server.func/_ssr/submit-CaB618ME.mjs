@@ -2,9 +2,9 @@ import { o as __toESM } from "../_runtime.mjs";
 import { S as useNavigate, X as require_react, w as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { C as saveUserTab } from "./gate-session-marker-CVebZ27w.mjs";
 import { t as AppShell } from "./app-shell-COFoXY10.mjs";
-import { f as Route$13 } from "./router-BewghXWG.mjs";
+import { f as Route$13 } from "./router-CVP6SGLT.mjs";
 import { t as blankTab } from "./blank-DQNas0PF.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/submit-KVDf0Ktk.js
+//#region node_modules/.nitro/vite/services/ssr/assets/submit-CaB618ME.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var PENDING = "fretforge.pending-tab";

@@ -3,11 +3,11 @@ import { S as useNavigate, X as require_react, w as require_jsx_runtime } from "
 import { C as saveUserTab, c as findTab, d as getBySlug } from "./gate-session-marker-CVebZ27w.mjs";
 import { t as AppShell } from "./app-shell-COFoXY10.mjs";
 import { r as publishVersion } from "./community-CGJGHziz.mjs";
-import { _ as TUNINGS, u as Route$7 } from "./router-BewghXWG.mjs";
+import { _ as TUNINGS, u as Route$7 } from "./router-CVP6SGLT.mjs";
 import { t as TabStaff } from "./tab-staff-BTMuCtSd.mjs";
 import { t as blankTab } from "./blank-DQNas0PF.mjs";
 import { t as tabToAscii } from "./ascii-DR1OVx61.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/workshop-C8Wud1eq.js
+//#region node_modules/.nitro/vite/services/ssr/assets/workshop-D0WSmgjq.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var TECHS = [

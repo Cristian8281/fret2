@@ -2,11 +2,11 @@ import { o as __toESM } from "../_runtime.mjs";
 import { S as useNavigate, X as require_react, b as Link, w as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { c as findTab, i as GENRES, t as CATALOG, y as loadRecent } from "./gate-session-marker-CVebZ27w.mjs";
 import { n as FretMark, t as AppShell } from "./app-shell-COFoXY10.mjs";
-import { a as queryForHit, h as withPreviewPrefix, i as mergeSongHits, m as StageSpinner, o as searchSongs, s as openFromQuery, v as formatTuning, w as slugify } from "./router-BewghXWG.mjs";
+import { a as queryForHit, h as withPreviewPrefix, i as mergeSongHits, m as StageSpinner, o as searchSongs, s as openFromQuery, v as formatTuning, w as slugify } from "./router-CVP6SGLT.mjs";
 import { n as useAccount, t as NeedAccount } from "./need-account-P8GBVylT.mjs";
 import { t as TabStaff } from "./tab-staff-BTMuCtSd.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-lj-_CAwz.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-C9twxNGi.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function cn(...parts) {

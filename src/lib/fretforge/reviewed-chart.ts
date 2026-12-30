@@ -110,7 +110,7 @@ export function parseTuning(raw?: string | null): string[] {
   if (lower.includes("open d")) return ["D2", "A2", "D3", "F#3", "A3", "D4"];
   if (lower.includes("open e")) return ["E2", "B2", "E3", "G#3", "B3", "E4"];
   if (lower.includes("open a")) return ["E2", "A2", "E3", "A3", "C#4", "E4"];
-  if (lower.includes("open c#")) return ["C#2", "G#2", "C#3", "F3", "G#3", "C#4"];
+  if (lower.includes("open c#")) return ["C#2", "G#2", "C#3", "G#3", "C#4", "F4"];
   if (lower.includes("open c")) return ["C2", "G2", "C3", "G3", "C4", "E4"];
   if (lower.includes("f# standard")) return ["F#1", "B1", "E2", "A2", "C#3", "F#3"];
   if (lower.includes("f standard")) return ["F1", "A#1", "D#2", "G#2", "C3", "F3"];

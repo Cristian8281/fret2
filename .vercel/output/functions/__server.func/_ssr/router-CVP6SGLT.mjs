@@ -304,7 +304,7 @@ var TECH_LEGEND = [
 	}
 ];
 //#endregion
-//#region node_modules/.nitro/vite/services/ssr/assets/router-BewghXWG.js
+//#region node_modules/.nitro/vite/services/ssr/assets/router-CVP6SGLT.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -777,24 +777,24 @@ var Route$21 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter$14 = () => import("./routes-lj-_CAwz.mjs");
+var $$splitComponentImporter$14 = () => import("./routes-C9twxNGi.mjs");
 var Route$20 = createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter$14, "component") });
 var $$splitComponentImporter$13 = () => import("./chords-Df1wpwZW.mjs");
 var Route$19 = createFileRoute("/chords")({ component: lazyRouteComponent($$splitComponentImporter$13, "component") });
 var $$splitComponentImporter$12 = () => import("./collab-CwkGAWQQ.mjs");
 var Route$18 = createFileRoute("/collab")({ component: lazyRouteComponent($$splitComponentImporter$12, "component") });
-var $$splitComponentImporter$11 = () => import("./forge-DQqCeLAF.mjs");
+var $$splitComponentImporter$11 = () => import("./forge-CZpxP3Lz.mjs");
 var Route$17 = createFileRoute("/forge")({
 	validateSearch: (s) => ({ q: typeof s.q === "string" ? s.q : "" }),
 	component: lazyRouteComponent($$splitComponentImporter$11, "component")
 });
-var $$splitComponentImporter$10 = () => import("./login-dnRok9ZH.mjs");
+var $$splitComponentImporter$10 = () => import("./login-BOdXvc75.mjs");
 var Route$16 = createFileRoute("/login")({ component: lazyRouteComponent($$splitComponentImporter$10, "component") });
 var $$splitComponentImporter$9 = () => import("./marks-D0ICNf8_.mjs");
 var Route$15 = createFileRoute("/marks")({ component: lazyRouteComponent($$splitComponentImporter$9, "component") });
-var $$splitComponentImporter$8 = () => import("./my-B56v9LJF.mjs");
+var $$splitComponentImporter$8 = () => import("./my-uICoJEcH.mjs");
 var Route$14 = createFileRoute("/my")({ component: lazyRouteComponent($$splitComponentImporter$8, "component") });
-var $$splitComponentImporter$7 = () => import("./submit-KVDf0Ktk.mjs");
+var $$splitComponentImporter$7 = () => import("./submit-CaB618ME.mjs");
 var Route$13 = createFileRoute("/submit")({
 	validateSearch: (s) => ({
 		title: typeof s.title === "string" ? s.title : void 0,
@@ -805,18 +805,18 @@ var Route$13 = createFileRoute("/submit")({
 });
 var $$splitComponentImporter$6 = () => import("./tone-ZHyyuXpi.mjs");
 var Route$12 = createFileRoute("/tone")({ component: lazyRouteComponent($$splitComponentImporter$6, "component") });
-var $$splitComponentImporter$5 = () => import("./transcribe-D_T8F7fs.mjs");
+var $$splitComponentImporter$5 = () => import("./transcribe-BTlKnlUz.mjs");
 var Route$11 = createFileRoute("/transcribe")({
 	validateSearch: (s) => ({ q: typeof s.q === "string" ? s.q : void 0 }),
 	component: lazyRouteComponent($$splitComponentImporter$5, "component")
 });
-var $$splitComponentImporter$4 = () => import("./tuner-BI_G7bXQ.mjs");
+var $$splitComponentImporter$4 = () => import("./tuner-nY340b7-.mjs");
 var Route$10 = createFileRoute("/tuner")({ component: lazyRouteComponent($$splitComponentImporter$4, "component") });
 var $$splitComponentImporter$3 = () => import("./upgrade-qqFeguId.mjs");
 var Route$9 = createFileRoute("/upgrade")({ component: lazyRouteComponent($$splitComponentImporter$3, "component") });
 var $$splitComponentImporter$2 = () => import("./video-BaxYi0_Q.mjs");
 var Route$8 = createFileRoute("/video")({ component: lazyRouteComponent($$splitComponentImporter$2, "component") });
-var $$splitComponentImporter$1 = () => import("./workshop-C8Wud1eq.mjs");
+var $$splitComponentImporter$1 = () => import("./workshop-D0WSmgjq.mjs");
 var Route$7 = createFileRoute("/workshop")({
 	validateSearch: (s) => ({ id: typeof s.id === "string" ? s.id : void 0 }),
 	component: lazyRouteComponent($$splitComponentImporter$1, "component")
@@ -1168,9 +1168,9 @@ function parseTuning(raw) {
 		"C#2",
 		"G#2",
 		"C#3",
-		"F3",
 		"G#3",
-		"C#4"
+		"C#4",
+		"F4"
 	];
 	if (lower.includes("open c")) return [
 		"C2",
@@ -2989,7 +2989,7 @@ var Route$2 = createFileRoute("/api/tab-links")({ server: { handlers: { GET: asy
 		findings
 	});
 } } } });
-var $$splitComponentImporter = () => import("./tab._slug-COfFbZuR.mjs");
+var $$splitComponentImporter = () => import("./tab._slug-BKUozCqY.mjs");
 function toneFromSearch(value) {
 	if (typeof value !== "string") return void 0;
 	const raw = value.trim().toLowerCase().replace(/[\s_]/g, "-");
