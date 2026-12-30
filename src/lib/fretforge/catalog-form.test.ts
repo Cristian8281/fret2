@@ -42,6 +42,18 @@ describe("catalog form", () => {
     );
   });
 
+  it("keeps Sweet Child rhythm chords on whole bars", () => {
+    const chart = song("sweet-child-o-mine");
+    const rhythm = chart.tracks[1]!;
+    for (const name of ["Verse", "Chorus", "Solo", "Outro"]) {
+      const part = rhythm.sections.find((section) => section.name === name)!;
+      assert.ok(part.cols.every((col) => col.d === 16 || col.n.length === 0 || col.d >= 4), name);
+    }
+    const chorus = rhythm.sections.find((section) => section.name === "Chorus")!;
+    assert.equal(sixteenthsOf(chorus.cols), 16 * 16);
+    assert.ok(chorus.cols.some((col) => col.n.some((note) => note.s === 0 && note.f === 11)));
+  });
+
   it("keeps auto-drafts on one guitar track", () => {
     const draft = readFileSync("src/lib/fretforge/transcribe-buffer.ts", "utf8");
     const generated = readFileSync("src/lib/fretforge/generate.ts", "utf8");

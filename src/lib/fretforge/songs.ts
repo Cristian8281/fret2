@@ -93,12 +93,20 @@ const sweetAm = "1:0+2:2+3:2+4:1+5:0";
 const sweetPair = (shape: string) => holdBars(shape, 2);
 const sweetVerseCycle = [...sweetPair(sweetD), ...sweetPair(sweetC), ...sweetPair(sweetG), ...sweetPair(sweetD)];
 const sweetChorusCycle = [...holdBars(sweetA, 1), ...holdBars(sweetC, 1), ...sweetPair(sweetD)];
+const sweetChorusClose = [...times(sweetChorusCycle, 3), ...holdBars(sweetA, 1), ...holdBars(sweetC, 1), ...holdBars(sweetD, 1), ...grid(`${sweetD}*12 0:11+1:13*4`)];
 const sweetSoloPart1 = [...holdBars(sweetEm, 1), ...holdBars(sweetC, 1), ...holdBars(sweetB7, 1), ...holdBars(sweetAm, 1)];
 const sweetSoloPart2 = [
   ...holdBars(sweetEm, 1),
-  ...holdBars("0:3+1:5", 1),
-  ...holdBars("0:5+1:7", 1),
-  ...fitBar(["0:8+1:10", "0:10+1:12"]),
+  ...holdBars(sweetG, 1),
+  ...holdBars(sweetA, 1),
+  ...holdBars(sweetC, 1),
+  ...holdBars(sweetD, 1),
+];
+const sweetOutroRhythm = [
+  ...holdBars(sweetEm, 1),
+  ...holdBars(sweetG, 1),
+  ...holdBars(sweetAm, 1),
+  ...fitBar([sweetC, sweetD]),
 ];
 const sweetLeadVerse = [...grid(".*48"), ...grid(`${sweetD}*8`), ...grid(".*56"), ...grid(`${sweetC}*8`), ...grid(".*8")];
 const sweetLeadChorus = [...holdBars(sweetA, 1), ...holdBars(sweetC, 1), ...holdBars(sweetD, 2)];
@@ -604,7 +612,7 @@ export const ROCK: SongTab[] = [
     techniques: [],
     featured: true,
     accuracy: "partly-verified",
-    accuracyNote: "Eb standard, sounding Db, 125 BPM. Intro cycle is 8 bars: D D C C G G D D, then a short descending ending. Rhythm waits through the first cycle.",
+    accuracyNote: "Eb standard, sounding Db, 125 BPM. Intro cycle is 8 bars: D D C C G G D D, then a short descending ending. Rhythm waits through the first cycle. Chorus is A C D D, and the last chorus bar pushes to D#5. Solo backing is Em C B7 Am, then Em G A C D.",
     coverage: "Intro, verse, chorus, interlude, solo, and outro.",
     attribution: "Original fret² transcription of the recording.",
     ownership: "Transcription written for fret²",
@@ -617,10 +625,10 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", sweetIntro, "needs-review"),
           section("Verse", times(sweetLeadVerse, 3), "needs-review"),
-          section("Chorus", times(sweetLeadChorus, 2), "needs-review"),
+          section("Chorus", [...times(sweetLeadChorus, 3), ...sweetLeadChorus], "needs-review"),
           section("Interlude", times(sweetCycle, 1), "needs-review"),
-          section("Solo", times(sweetLeadOutro, 16), "needs-review"),
-          section("Outro", times(sweetLeadOutro, 12), "needs-review"),
+          section("Solo", times(sweetLeadOutro, 18), "needs-review"),
+          section("Outro", times(sweetLeadOutro, 8), "needs-review"),
         ],
       }),
       guitar({
@@ -631,10 +639,10 @@ export const ROCK: SongTab[] = [
         sections: [
           section("Intro", [...restBars(8), ...sweetVerseCycle, ...holdBars(sweetD, 1)], "needs-review"),
           section("Verse", times(sweetVerseCycle, 3), "needs-review"),
-          section("Chorus", times(sweetChorusCycle, 2), "needs-review"),
+          section("Chorus", sweetChorusClose, "needs-review"),
           section("Interlude", sweetVerseCycle, "needs-review"),
           section("Solo", [...times(sweetSoloPart1, 4), ...times(sweetSoloPart2, 4)], "needs-review"),
-          section("Outro", times(sweetSoloPart2, 6), "needs-review"),
+          section("Outro", times(sweetOutroRhythm, 4), "needs-review"),
         ],
       }),
     ],

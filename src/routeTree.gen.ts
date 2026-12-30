@@ -23,6 +23,7 @@ import { Route as TunerRouteImport } from './routes/tuner'
 import { Route as UpgradeRouteImport } from './routes/upgrade'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as WorkshopRouteImport } from './routes/workshop'
+import { Route as ApiChartRouteImport } from './routes/api/chart'
 import { Route as ApiDraftRouteImport } from './routes/api/draft'
 import { Route as ApiMediaTitleRouteImport } from './routes/api/media-title'
 import { Route as ApiSearchRouteImport } from './routes/api/search'
@@ -100,6 +101,11 @@ const WorkshopRoute = WorkshopRouteImport.update({
   path: '/workshop',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChartRoute = ApiChartRouteImport.update({
+  id: '/api/chart',
+  path: '/api/chart',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDraftRoute = ApiDraftRouteImport.update({
   id: '/api/draft',
   path: '/api/draft',
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/chart': typeof ApiChartRoute
   '/api/draft': typeof ApiDraftRoute
   '/api/media-title': typeof ApiMediaTitleRoute
   '/api/search': typeof ApiSearchRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/chart': typeof ApiChartRoute
   '/api/draft': typeof ApiDraftRoute
   '/api/media-title': typeof ApiMediaTitleRoute
   '/api/search': typeof ApiSearchRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/upgrade': typeof UpgradeRoute
   '/video': typeof VideoRoute
   '/workshop': typeof WorkshopRoute
+  '/api/chart': typeof ApiChartRoute
   '/api/draft': typeof ApiDraftRoute
   '/api/media-title': typeof ApiMediaTitleRoute
   '/api/search': typeof ApiSearchRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/chart'
     | '/api/draft'
     | '/api/media-title'
     | '/api/search'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/chart'
     | '/api/draft'
     | '/api/media-title'
     | '/api/search'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/upgrade'
     | '/video'
     | '/workshop'
+    | '/api/chart'
     | '/api/draft'
     | '/api/media-title'
     | '/api/search'
@@ -282,6 +294,7 @@ export interface RootRouteChildren {
   UpgradeRoute: typeof UpgradeRoute
   VideoRoute: typeof VideoRoute
   WorkshopRoute: typeof WorkshopRoute
+  ApiChartRoute: typeof ApiChartRoute
   ApiDraftRoute: typeof ApiDraftRoute
   ApiMediaTitleRoute: typeof ApiMediaTitleRoute
   ApiSearchRoute: typeof ApiSearchRoute
@@ -390,6 +403,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkshopRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chart': {
+      id: '/api/chart'
+      path: '/api/chart'
+      fullPath: '/api/chart'
+      preLoaderRoute: typeof ApiChartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/draft': {
       id: '/api/draft'
       path: '/api/draft'
@@ -450,6 +470,7 @@ const rootRouteChildren: RootRouteChildren = {
   UpgradeRoute: UpgradeRoute,
   VideoRoute: VideoRoute,
   WorkshopRoute: WorkshopRoute,
+  ApiChartRoute: ApiChartRoute,
   ApiDraftRoute: ApiDraftRoute,
   ApiMediaTitleRoute: ApiMediaTitleRoute,
   ApiSearchRoute: ApiSearchRoute,

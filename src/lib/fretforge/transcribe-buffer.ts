@@ -261,12 +261,12 @@ function guessKey(pcs: number[], bass: number[] = []): string {
 export function transcribeChannel(
   channel: Float32Array,
   sampleRate: number,
-  meta: { title: string; artist: string; seconds?: number; tuning?: string[] },
+  meta: { title: string; artist: string; seconds?: number; tuning?: string[]; bpm?: number; key?: string; capo?: number },
 ): SongTab {
   const cap = Math.min(channel.length, Math.floor(sampleRate * 8 * 60));
   const used = channel.subarray(0, cap);
   const tuning = meta.tuning?.length ? meta.tuning : chooseTuning(used, sampleRate);
-  const bpm = detectTempo(used, sampleRate);
+  const bpm = meta.bpm && meta.bpm > 30 ? meta.bpm : detectTempo(used, sampleRate);
   const sixteenthsPerSec = (bpm / 60) * 4;
   const hop = Math.floor(sampleRate * 0.05);
   const win = Math.floor(sampleRate * 0.08);
@@ -318,8 +318,8 @@ export function transcribeChannel(
     genre: "Draft",
     difficulty: 2,
     tuning,
-    capo: 0,
-    key: guessKey(pcs, bass),
+    capo: meta.capo ?? 0,
+    key: meta.key?.trim() || guessKey(pcs, bass),
     bpm,
     timeSig: [4, 4],
     techniques: [],
@@ -342,7 +342,7 @@ export function transcribeChannel(
         name: playable ? "Preview draft" : "Starter",
         instrument: "guitar6",
         tuning,
-        capo: 0,
+        capo: meta.capo ?? 0,
         tone: "clean",
         accuracy: "needs-review",
         accuracyNote: playable ? PREVIEW_DRAFT_LABEL : "Starter progression. Needs review.",
@@ -365,6 +365,6 @@ function starterCols(): TabCol[] {
   }));
 }
 
-export function starterTab(title: string, artist: string): SongTab {
-  return transcribeChannel(new Float32Array(0), 44100, { title, artist, seconds: 0 });
+export function starterTab(title: string, artist: string, meta?: { bpm?: number; key?: string; tuning?: string[]; capo?: number }): SongTab {
+  return transcribeChannel(new Float32Array(0), 44100, { title, artist, seconds: 0, ...meta });
 }

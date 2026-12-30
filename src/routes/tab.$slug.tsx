@@ -115,8 +115,13 @@ function TabPage() {
     const params = new URLSearchParams({ title: searchTitle || slug.replace(/-/g, " ") });
     if (searchArtist) params.set("artist", searchArtist);
     if (mbid) params.set("mbid", mbid);
-    void fetch(withPreviewPrefix(`/api/draft?${params}`))
+    void fetch(withPreviewPrefix(`/api/chart?slug=${encodeURIComponent(slug)}`))
       .then((res) => (res.ok ? res.json() : null))
+      .then((body: { tab?: SongTab } | null) => {
+        if (cancel) return null;
+        if (body?.tab) return body;
+        return fetch(withPreviewPrefix(`/api/draft?${params}`)).then((res) => (res.ok ? res.json() : null));
+      })
       .then((body: { tab?: SongTab } | null) => {
         if (cancel || !body?.tab) return;
         setTab(body.tab);
