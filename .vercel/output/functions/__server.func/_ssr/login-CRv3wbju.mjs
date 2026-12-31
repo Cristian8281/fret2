@@ -1,8 +1,8 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { X as require_react, b as Link, w as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { i as signIn, r as authClient, t as AppShell } from "./app-shell-COFoXY10.mjs";
-import { m as StageSpinner, n as GROK_PROVIDERS } from "./router-CVP6SGLT.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/login-BOdXvc75.js
+import { m as StageSpinner, n as GROK_PROVIDERS } from "./router-CVBGRncN.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/login-CRv3wbju.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function Login() {

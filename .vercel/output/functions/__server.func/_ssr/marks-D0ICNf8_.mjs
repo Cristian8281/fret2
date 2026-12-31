@@ -1,6 +1,6 @@
 import { w as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { t as AppShell } from "./app-shell-COFoXY10.mjs";
-import { g as TECH_LEGEND } from "./router-CVP6SGLT.mjs";
+import { g as TECH_LEGEND } from "./router-CVBGRncN.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/marks-D0ICNf8_.js
 var import_jsx_runtime = require_jsx_runtime();
 var CHORDS = [

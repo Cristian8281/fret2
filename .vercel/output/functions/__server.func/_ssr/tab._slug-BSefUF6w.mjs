@@ -5,14 +5,14 @@ import { Dt as array, Ft as object, Mt as literal, Ot as boolean, Pt as number, 
 import { _ as Headphones, a as Timer, b as Download, c as Settings, d as Play, f as Pencil, l as Repeat, n as VolumeX, o as StickyNote, p as Pause, r as Volume2, s as Star, u as Printer, x as ChevronDown, y as Gauge } from "../_libs/lucide-react.mjs";
 import { t as AppShell } from "./app-shell-COFoXY10.mjs";
 import { a as voteVersion, i as versionsFor, t as getVersion } from "./community-CGJGHziz.mjs";
-import { g as TECH_LEGEND, h as withPreviewPrefix, m as StageSpinner, r as Route$1, v as formatTuning } from "./router-CVP6SGLT.mjs";
+import { g as TECH_LEGEND, h as withPreviewPrefix, m as StageSpinner, r as Route$1, v as formatTuning } from "./router-CVBGRncN.mjs";
 import { n as useAccount } from "./need-account-P8GBVylT.mjs";
 import { i as trackTuning, n as trackCapo, r as trackTone, t as displayTrackName } from "./tracks-Cbbxyf3W.mjs";
 import { t as TabStaff } from "./tab-staff-BTMuCtSd.mjs";
 import { t as TabPlayerEngine } from "./audio-BRtNFHPn.mjs";
 import { t as tabToAscii } from "./ascii-DR1OVx61.mjs";
 import { t as PLAYBACK_KNOBS } from "./playback-knobs-BoEh2kk-.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/tab._slug-BKUozCqY.js
+//#region node_modules/.nitro/vite/services/ssr/assets/tab._slug-BSefUF6w.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /** Visible names on the player tone tile. Full words, no abbreviations. */

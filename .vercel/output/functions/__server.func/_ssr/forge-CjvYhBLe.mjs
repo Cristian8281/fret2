@@ -1,7 +1,7 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { S as useNavigate, X as require_react, w as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
-import { m as StageSpinner, p as Route$17, s as openFromQuery } from "./router-CVP6SGLT.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/forge-CZpxP3Lz.js
+import { m as StageSpinner, p as Route$17, s as openFromQuery } from "./router-CVBGRncN.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/forge-CjvYhBLe.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function ForgeRedirect() {

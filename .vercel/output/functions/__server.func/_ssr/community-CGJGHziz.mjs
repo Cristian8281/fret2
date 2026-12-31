@@ -1,5 +1,5 @@
 import { t as CATALOG } from "./gate-session-marker-CVebZ27w.mjs";
-import { w as slugify } from "./router-CVP6SGLT.mjs";
+import { w as slugify } from "./router-CVBGRncN.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/community-CGJGHziz.js
 var KEY = "fretforge.wiki";
 var RATE_KEY = "fretforge.wiki-ratings";

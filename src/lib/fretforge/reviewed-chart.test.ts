@@ -13,17 +13,19 @@ const songs = JSON.parse(readFileSync("src/lib/fretforge/data/reviewed-songs.jso
 describe("reviewed songs", () => {
   it("covers every reviewed song in one tier", () => {
     const counts = reviewedCounts();
-    assert.equal(counts.total, 7288);
+    assert.equal(counts.total, 7632);
     assert.equal(counts.outline, 48);
-    assert.equal(counts.sections, 243);
-    assert.equal(counts.chords, 990);
-    assert.equal(counts.preview, 6007);
+    assert.equal(counts.sections, 273);
+    assert.equal(counts.chords, 1033);
+    assert.equal(counts.preview, 6278);
     assert.equal(CHECKED.length, 20);
   });
 
   it("finds a reviewed song without loading charts into the catalog", () => {
     const hits = searchReviewed("wagon wheel", 5);
     assert.equal(hits[0]?.slug, "old-crow-medicine-show--wagon-wheel");
+    const added = searchReviewed("daniel powter bad day", 5);
+    assert.equal(added[0]?.slug, "daniel-powter--bad-day");
     const catalog = readFileSync("src/lib/fretforge/catalog.ts", "utf8");
     assert.equal(catalog.includes("reviewed-songs.json"), false);
   });
@@ -62,7 +64,7 @@ describe("reviewed songs", () => {
       }
       built += 1;
     }
-    assert.equal(built, 48 + 243 + 990);
+    assert.equal(built, 48 + 273 + 1033);
   });
 
   it("spells every generated chord in standard tuning, alternate tunings, and with a capo", () => {
