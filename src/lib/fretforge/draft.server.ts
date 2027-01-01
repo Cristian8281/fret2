@@ -79,14 +79,24 @@ async function pullPreview(url: string): Promise<Uint8Array | null> {
   }
 }
 
-export async function draftTab(input: { title: string; artist: string; mbid?: string }): Promise<SongTab> {
+export async function draftTab(input: {
+  title: string;
+  artist: string;
+  mbid?: string;
+  slug?: string;
+  bpm?: number;
+  key?: string;
+  tuning?: string[];
+  capo?: number;
+}): Promise<SongTab> {
   const title = input.title.trim() || "Untitled";
   const artist = input.artist.trim() || "Unknown";
   const key = keyFor(title, artist, input.mbid);
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.tab;
+  const known = { bpm: input.bpm, key: input.key, tuning: input.tuning, capo: input.capo };
 
-  let tab = starterTab(title, artist);
+  let tab = starterTab(title, artist, known);
   const urls = await searchPreviews(title, artist);
   for (const url of urls) {
     const bytes = await pullPreview(url);
@@ -97,9 +107,12 @@ export async function draftTab(input: { title: string; artist: string; mbid?: st
       title,
       artist,
       seconds: audio.channel.length / audio.sampleRate,
+      ...known,
     });
+    if (input.slug) tab = { ...tab, slug: input.slug, id: input.slug };
     break;
   }
+  if (input.slug) tab = { ...tab, slug: input.slug, id: input.slug };
   cache.set(key, { at: Date.now(), tab });
   if (cache.size > 80) {
     const oldest = [...cache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
